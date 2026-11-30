@@ -101,6 +101,10 @@
           <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">CfE L4</span>
           <span>4. Double Reflection (AA' &amp; BB')</span>
         </button>
+        <button data-level="5" class="level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-rose-700 border border-rose-200 hover:bg-rose-50">
+          <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px]">🎄 Festive</span>
+          <span>5. Christmas Specials</span>
+        </button>
       </div>
     </div>
   </header>
@@ -322,10 +326,10 @@
         level: 1,
         questionNumber: 1,
         sourceType: 'Classic Starter',
-        starterIndex: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        starterIndex: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
         score: 0,
         streak: 0,
-        levelWins: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        levelWins: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
         autoAdvance: true,
 
         // Current Question Data
@@ -536,6 +540,72 @@
             ],
             shapes: [[{ x: 2, y: 1 }, { x: 4, y: 3 }, { x: 2, y: 5 }]]
           }
+        ],
+        5: [
+          {
+            title: "🎄 Festive Half-Christmas Tree",
+            instruction: "Complete the symmetrical Christmas tree by reflecting its branches and trunk across the vertical mirror line!",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[
+              { x: 5, y: 1 }, { x: 3, y: 3 }, { x: 4, y: 3 },
+              { x: 2, y: 5 }, { x: 4, y: 5 }, { x: 1, y: 8 },
+              { x: 4, y: 8 }, { x: 4, y: 9 }, { x: 5, y: 9 }
+            ]]
+          },
+          {
+            title: "🧦 Christmas Stocking Reflection",
+            instruction: "Reflect the Christmas stocking across the vertical mirror line so Santa has a matching pair!",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[
+              { x: 2, y: 2 }, { x: 4, y: 2 }, { x: 4, y: 7 },
+              { x: 3, y: 8 }, { x: 1, y: 8 }, { x: 1, y: 7 },
+              { x: 2, y: 6 }
+            ]]
+          },
+          {
+            title: "🍬 Festive Candy Cane Reflection",
+            instruction: "Reflect the crooked candy cane across the horizontal mirror line.",
+            mirrors: [{ type: 'horizontal', y: 5 }],
+            shapes: [[
+              { x: 2, y: 2 }, { x: 3, y: 1 }, { x: 4, y: 1 },
+              { x: 5, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 4 },
+              { x: 4, y: 2 }, { x: 3, y: 2 }, { x: 3, y: 3 },
+              { x: 2, y: 3 }
+            ]]
+          },
+          {
+            title: "🔔 Christmas Bell Reflection",
+            instruction: "Reflect the half-bell across the vertical mirror line to ring in the holidays!",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[
+              { x: 5, y: 2 }, { x: 4, y: 2 }, { x: 3, y: 3 },
+              { x: 3, y: 5 }, { x: 2, y: 6 }, { x: 2, y: 7 },
+              { x: 4, y: 7 }, { x: 4, y: 8 }, { x: 5, y: 8 }
+            ]]
+          },
+          {
+            title: "✨ Diagonal Christmas Star Corner",
+            instruction: "Reflect the festive star point across the 45° diagonal mirror line.",
+            mirrors: [{ type: 'diag_neg', c: 10 }],
+            shapes: [[
+              { x: 2, y: 2 }, { x: 4, y: 2 }, { x: 5, y: 1 },
+              { x: 6, y: 2 }, { x: 5, y: 3 }, { x: 5, y: 4 },
+              { x: 4, y: 4 }, { x: 3, y: 5 }, { x: 2, y: 4 },
+              { x: 3, y: 3 }
+            ]]
+          },
+          {
+            title: "❄️ Double Reflection Snowflake",
+            instruction: "Reflect the ice-crystal motif in mirror AA', then reflect both shapes in mirror BB' to form a 4-way snowflake!",
+            mirrors: [
+              { type: 'vertical', x: 5, labelA: "A", labelB: "A'" },
+              { type: 'horizontal', y: 5, labelA: "B", labelB: "B'" }
+            ],
+            shapes: [[
+              { x: 2, y: 2 }, { x: 3, y: 2 }, { x: 4, y: 3 },
+              { x: 4, y: 4 }, { x: 3, y: 4 }, { x: 2, y: 3 }
+            ]]
+          }
         ]
       };
 
@@ -549,35 +619,44 @@
        * whose reflection(s) also fit cleanly inside the grid!
        */
       function generateProceduralQuestion(level) {
+        // For Christmas Specials (Level 5), mix curated festive shapes with festive-themed procedural challenges
+        if (level === 5 && Math.random() < 0.55) {
+          const list = CURATED_QUESTIONS[5];
+          return list[Math.floor(Math.random() * list.length)];
+        }
+
         const maxAttempts = 300;
+        const effectiveLevel = level === 5 ? (1 + Math.floor(Math.random() * 4)) : level;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           let mirrors = [];
           let title = "";
           let instruction = "";
 
-          if (level === 1) {
+          if (effectiveLevel === 1) {
             const isVert = Math.random() < 0.5;
             const pos = 5;
             mirrors = [isVert ? { type: 'vertical', x: pos } : { type: 'horizontal', y: pos }];
-            title = isVert ? "Vertical Reflection Challenge" : "Horizontal Reflection Challenge";
+            title = level === 5
+              ? (isVert ? "🎄 Festive Vertical Crystal" : "🎁 Festive Horizontal Parcel")
+              : (isVert ? "Vertical Reflection Challenge" : "Horizontal Reflection Challenge");
             instruction = `Reflect the shaded shape across the ${isVert ? 'vertical' : 'horizontal'} dashed mirror line.`;
-          } else if (level === 2) {
+          } else if (effectiveLevel === 2) {
             const isPos = Math.random() < 0.5;
             mirrors = [isPos ? { type: 'diag_pos', c: 0 } : { type: 'diag_neg', c: 10 }];
-            title = "45° Diagonal Reflection Challenge";
+            title = level === 5 ? "✨ Festive Diagonal Garland" : "45° Diagonal Reflection Challenge";
             instruction = "Reflect the shaded shape across the 45° diagonal mirror line.";
-          } else if (level === 3) {
+          } else if (effectiveLevel === 3) {
             const r = Math.random();
             if (r < 0.35) {
               mirrors = [{ type: 'vertical', x: 5 }];
-              title = "Overlapping Vertical Reflection";
+              title = level === 5 ? "🎅 Overlapping Santa Hat Motif" : "Overlapping Vertical Reflection";
             } else if (r < 0.7) {
               mirrors = [{ type: 'horizontal', y: 5 }];
-              title = "Overlapping Horizontal Reflection";
+              title = level === 5 ? "🛷 Overlapping Sleigh Runner" : "Overlapping Horizontal Reflection";
             } else {
               mirrors = [Math.random() < 0.5 ? { type: 'diag_pos', c: 0 } : { type: 'diag_neg', c: 10 }];
-              title = "Overlapping Diagonal Reflection";
+              title = level === 5 ? "🌟 Overlapping Starburst" : "Overlapping Diagonal Reflection";
             }
             instruction = "The shape crosses the mirror line! Reflect every unit edge and 1×1 diagonal across the mirror line.";
           } else {
@@ -593,13 +672,13 @@
                 { type: 'diag_neg', c: 10, labelA: "B", labelB: "B'" }
               ];
             }
-            title = "Double Reflection Challenge (AA' & BB')";
+            title = level === 5 ? "❄️ 4-Way Snowflake Symmetry (AA' & BB')" : "Double Reflection Challenge (AA' & BB')";
             instruction = "Reflect the shape in mirror AA', then reflect both shapes in mirror BB'.";
           }
 
           // Generate a self-avoiding closed lattice polygon using strictly unit steps (max(|dx|,|dy|) === 1)
-          const targetSteps = level === 4 ? (6 + Math.floor(Math.random() * 3)) : (6 + Math.floor(Math.random() * 5));
-          const poly = buildUnitStepLatticePolygon(targetSteps, level, mirrors[0]);
+          const targetSteps = effectiveLevel === 4 ? (6 + Math.floor(Math.random() * 3)) : (6 + Math.floor(Math.random() * 5));
+          const poly = buildUnitStepLatticePolygon(targetSteps, effectiveLevel, mirrors[0]);
           if (!poly) continue;
 
           // Double-check every edge is strictly orthogonal or 45-deg unit diagonal
@@ -973,7 +1052,8 @@
           1: 'MTH 2-19a',
           2: 'MTH 3-19a',
           3: 'MTH 3-19a / 4-19a',
-          4: 'MTH 4-19a'
+          4: 'MTH 4-19a',
+          5: '🎄 CfE L2–L4 Special'
         };
         document.getElementById('cfe-outcome').textContent = cfeMap[state.level] || 'CfE BGE';
 
@@ -990,12 +1070,12 @@
         const list = CURATED_QUESTIONS[level];
         const idx = state.starterIndex[level] % list.length;
         state.starterIndex[level] = idx + 1;
-        loadQuestion(list[idx], 'Classic Starter');
+        loadQuestion(list[idx], level === 5 ? '🎄 Festive Starter' : 'Classic Starter');
       }
 
       function loadGeneratedQuestion(level) {
         const q = generateProceduralQuestion(level);
-        loadQuestion(q, 'Generated Challenge');
+        loadQuestion(q, level === 5 ? '🎄 Festive Challenge' : 'Generated Challenge');
       }
 
       function selectLevel(newLevel) {
@@ -1003,11 +1083,21 @@
         document.querySelectorAll('.level-tab').forEach(btn => {
           const lvl = Number(btn.dataset.level);
           if (lvl === newLevel) {
-            btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-blue-700 text-white shadow-sm';
-            btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-white/20 text-[11px]';
+            if (lvl === 5) {
+              btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-rose-700 text-white shadow-sm';
+              btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-white/20 text-[11px]';
+            } else {
+              btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-blue-700 text-white shadow-sm';
+              btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-white/20 text-[11px]';
+            }
           } else {
-            btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
-            btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]';
+            if (lvl === 5) {
+              btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-rose-700 border border-rose-200 hover:bg-rose-50';
+              btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px]';
+            } else {
+              btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
+              btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]';
+            }
           }
         });
         updateProgressUI();
