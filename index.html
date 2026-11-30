@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Symmetry Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom subtle animations */
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Prevent accidental text selection while drawing on grid */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Canvas responsive container */
+    #grid-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Top Navigation & BGE Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Scottish Saltire-inspired geometric emblem -->
+        <div class="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="3 2" />
+            <polygon points="4,7 9,7 9,17 4,17" fill="rgba(255,255,255,0.35)" stroke="white" stroke-width="1.8" />
+            <polygon points="20,7 15,7 15,17 20,17" fill="none" stroke="white" stroke-width="1.8" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">BGE Symmetry Studio</h1>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              CfE Levels 2–4
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Reflective Symmetry on Coordinate &amp; Square Grids</p>
+        </div>
+      </div>
+
+      <!-- Score, Streak & Progressive Mode Toggle -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <label class="flex items-center gap-2 cursor-pointer bg-slate-100 hover:bg-slate-200/70 transition px-3 py-1.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700">
+          <input type="checkbox" id="progressive-toggle" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" checked />
+          <span>Auto-Advance Levels</span>
+        </label>
+
+        <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Score</span>
+          <span id="score-display" class="text-sm sm:text-base font-extrabold text-emerald-800">0</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl" title="Current Streak">
+          <span class="text-sm">🔥</span>
+          <span id="streak-display" class="text-sm sm:text-base font-extrabold text-amber-800">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Selector Tabs -->
+    <div class="bg-slate-50/90 border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex overflow-x-auto gap-2 no-scrollbar" id="level-tabs">
+        <button data-level="1" class="level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-blue-700 text-white shadow-sm">
+          <span class="px-1.5 py-0.5 rounded bg-white/20 text-[11px]">CfE L2</span>
+          <span>1. Vertical &amp; Horizontal</span>
+        </button>
+        <button data-level="2" class="level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">CfE L3</span>
+          <span>2. Diagonal Mirror Line</span>
+        </button>
+        <button data-level="3" class="level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">CfE L3/4</span>
+          <span>3. Overlapping Mirror Line</span>
+        </button>
+        <button data-level="4" class="level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">CfE L4</span>
+          <span>4. Double Reflection (AA' &amp; BB')</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left Column: Interactive Grid Canvas -->
+    <div class="lg:col-span-7 xl:col-span-8 flex flex-col items-center bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5">
+      <!-- Top Bar inside Grid Card -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span id="question-badge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            Question 1
+          </span>
+          <span id="question-source-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">
+            Classic Starter
+          </span>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <span class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-sm bg-indigo-200/80 border-2 border-indigo-900 inline-block"></span>
+            Given Shape
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-sm bg-emerald-200/70 border-2 border-emerald-700 inline-block"></span>
+            Your Reflection
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-4 border-t-2 border-dashed border-rose-600 inline-block"></span>
+            Mirror Line
+          </span>
+        </div>
+      </div>
+
+      <!-- Responsive Square Canvas Wrapper -->
+      <div id="canvas-wrapper" class="w-full max-w-[560px] aspect-square relative no-select rounded-xl overflow-hidden bg-white border border-slate-200 shadow-inner">
+        <canvas id="grid-canvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <!-- Canvas Bottom Action Toolbar -->
+      <div class="w-full max-w-[560px] mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="undo-btn" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 disabled:opacity-40" title="Undo last line">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l5-5m-5 5l5 5" />
+            </svg>
+            <span>Undo</span>
+          </button>
+          <button id="clear-btn" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.98] text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Clear My Lines</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="hint-btn" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 active:scale-[0.98] font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span id="hint-btn-text">Show Hint</span>
+          </button>
+
+          <button id="check-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Check Answer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Instructions, Feedback & Question Generator Controls -->
+    <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+
+      <!-- Task Prompt Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <h2 id="task-title" class="text-base sm:text-lg font-bold text-slate-900">
+            Reflect the Shape
+          </h2>
+          <span id="cfe-outcome" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100 shrink-0">
+            MTH 2-19a
+          </span>
+        </div>
+        <p id="task-instruction" class="text-sm text-slate-600 leading-relaxed mb-4">
+          Use the grid to precisely reflect the shaded shape across the dashed mirror line. Click or tap on grid edges or diagonals to make them solid.
+        </p>
+
+        <!-- How to interact tip box -->
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
+          <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>How to Draw on the Grid:</span>
+          </div>
+          <ul class="list-disc list-inside space-y-1 text-slate-600 pl-0.5">
+            <li><strong>Click/tap any grid edge or 45° diagonal</strong> to toggle a solid line on or off.</li>
+            <li>Or <strong>click one grid dot and then another</strong> (or drag across dots) to connect vertices directly.</li>
+            <li>When you complete a closed shape, it automatically shades in!</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Feedback Banner (Dynamic) -->
+      <div id="feedback-card" class="hidden rounded-2xl border p-5 shadow-sm animate-pop">
+        <div class="flex items-start gap-3">
+          <div id="feedback-icon" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold"></div>
+          <div class="flex-1">
+            <h3 id="feedback-heading" class="font-bold text-base mb-1"></h3>
+            <p id="feedback-message" class="text-sm leading-relaxed"></p>
+
+            <!-- Color Key shown when checked -->
+            <div id="feedback-legend" class="hidden mt-3 pt-3 border-t border-black/10 flex flex-wrap gap-3 text-xs font-medium">
+              <span class="flex items-center gap-1.5 text-emerald-800">
+                <span class="w-3 h-1.5 bg-emerald-600 rounded-full inline-block"></span> Correct
+              </span>
+              <span class="flex items-center gap-1.5 text-amber-800">
+                <span class="w-3 h-1.5 border-b-2 border-dashed border-amber-500 inline-block"></span> Missing
+              </span>
+              <span class="flex items-center gap-1.5 text-rose-800">
+                <span class="w-3 h-1.5 bg-rose-600 rounded-full inline-block"></span> Extra / Incorrect
+              </span>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button id="next-question-btn" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                <span>Next Question</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+              <button id="reveal-solution-btn" class="hidden px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition">
+                Show Solution
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Generator & Practice Controls -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Question Controls</h3>
+          <span id="mastery-counter" class="text-xs font-semibold text-slate-500">Level Progress: 0 / 3</span>
+        </div>
+
+        <!-- Progress bar for current level -->
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="level-progress-bar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 pt-1">
+          <button id="generate-btn" class="w-full px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Generate New Random Question</span>
+          </button>
+
+          <button id="starter-cycle-btn" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.99] text-slate-800 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <span>Load Next Worksheet Classic</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * BGE Symmetry Studio - Interactive Grid Reflection Activity
+     * Designed for Scottish Curriculum for Excellence (CfE) Levels 2, 3, and 4.
+     *
+     * Architecture Overview:
+     * 1. Coordinate System:
+     *    - Grid consists of N x N square cells (e.g., N = 10), meaning integer vertices range from (0,0) to (N,N).
+     *    - Every elementary unit segment connects two adjacent grid vertices:
+     *        * Horizontal: (x, y) <-> (x+1, y)
+     *        * Vertical:   (x, y) <-> (x, y+1)
+     *        * Diagonal 1: (x, y) <-> (x+1, y+1)
+     *        * Diagonal 2: (x, y+1) <-> (x+1, y)
+     *    - Longer straight segments (e.g., length 2 or 3 orthogonal/diagonal lines) are stored and checked as canonical sets of unit segments!
+     *      This guarantees that whether a student clicks individual 1-unit segments or drags across 3 units at once, the canonical segment set matches seamlessly.
+     *
+     * 2. Reflection Geometry Engine:
+     *    - Reflects any vertex (x, y) across:
+     *        * Vertical line x = k:        (2k - x, y)
+     *        * Horizontal line y = k:      (x, 2k - y)
+     *        * Diagonal y = x + c (45° /): (y - c, x + c)
+     *        * Diagonal x + y = c (45° \): (c - y, c - x)
+     *    - Symmetric Difference (XOR) edge cancellation:
+     *        * When a shape overlaps a mirror line (Level 3) or undergoes double reflection across AA' and BB' (Level 4),
+     *          the target expected answer is the set of all reflected boundary segments, minus any overlapping internal edges that coincide with the original shape's edges or cancel out, OR more precisely:
+     *          Let's verify how Scottish BGE worksheets handle overlapping shapes (Examples 1e, 1f, 2c, 3b):
+     *          In 1e, 1f, 2c, 3b, the student draws the COMPLETE reflected image of the shape's boundary! Notice in 1e the original shape crosses the mirror line, and in 2c the original shape goes above and below the mirror line—the student draws the full reflection of the shape across the mirror line.
+     *          And if two reflected images in Level 4 share a boundary edge, set-union of unit edges handles it cleanly!
+     */
+
+    (() => {
+      // ==========================================
+      // 1. CONFIGURATION & STATE
+      // ==========================================
+      const GRID_SIZE = 10; // 10x10 cells (vertices 0..10)
+      const canvas = document.getElementById('grid-canvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('canvas-wrapper');
+
+      const state = {
+        level: 1,
+        questionNumber: 1,
+        sourceType: 'Classic Starter',
+        starterIndex: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        score: 0,
+        streak: 0,
+        levelWins: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        autoAdvance: true,
+
+        // Current Question Data
+        currentQuestion: null,
+        expectedEdges: new Set(),     // Canonical unit edge keys for the correct reflection(s)
+        expectedPolygons: [],         // Array of vertex arrays for solution shading
+
+        // Student Interaction State
+        studentEdges: new Set(),      // Canonical unit edge keys toggled by student
+        historyStack: [],             // Stack of edge sets for Undo
+        hoveredEdge: null,            // Unit edge key currently hovered
+        hoveredVertex: null,          // {x, y} vertex currently hovered
+        activeStartVertex: null,      // {x, y} if user clicked a starting vertex
+        isDragging: false,
+        dragLastVertex: null,
+
+        // Feedback & Hint State
+        showHint: false,
+        checkedResult: null,          // null | { isCorrect, correctSet, missingSet, extraSet }
+        solutionRevealed: false
+      };
+
+      // ==========================================
+      // 2. GEOMETRY & EDGE UTILITIES
+      // ==========================================
+
+      /**
+       * Creates a canonical string key for a 1-unit grid segment between adjacent vertices p1 and p2.
+       */
+      function makeUnitEdgeKey(x1, y1, x2, y2) {
+        if (x1 < x2 || (x1 === x2 && y1 < y2)) {
+          return `${x1},${y1}|${x2},${y2}`;
+        }
+        return `${x2},${y2}|${x1},${y1}`;
+      }
+
+      /**
+       * Parses a canonical unit edge key back into endpoints.
+       */
+      function parseUnitEdgeKey(key) {
+        const [a, b] = key.split('|');
+        const [x1, y1] = a.split(',').map(Number);
+        const [x2, y2] = b.split(',').map(Number);
+        return { x1, y1, x2, y2 };
+      }
+
+      /**
+       * Decomposes any straight orthogonal or 45-degree diagonal segment between (x1, y1) and (x2, y2)
+       * into an array of 1-unit elementary edge keys (each satisfying max(|dx|, |dy|) === 1).
+       * Returns null if not orthogonal or 45-degree diagonal.
+       */
+      function decomposeToUnitEdges(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        if (dx === 0 && dy === 0) return [];
+        const adx = Math.abs(dx);
+        const ady = Math.abs(dy);
+
+        // Must be horizontal (dy===0), vertical (dx===0), or 45-degree diagonal (adx === ady)
+        if (dx !== 0 && dy !== 0 && adx !== ady) {
+          return null;
+        }
+
+        const steps = Math.max(adx, ady);
+        const sx = Math.sign(dx);
+        const sy = Math.sign(dy);
+        const keys = [];
+
+        for (let i = 0; i < steps; i++) {
+          const cx = x1 + i * sx;
+          const cy = y1 + i * sy;
+          const nx = cx + sx;
+          const ny = cy + sy;
+          if (cx < 0 || cx > GRID_SIZE || cy < 0 || cy > GRID_SIZE ||
+              nx < 0 || nx > GRID_SIZE || ny < 0 || ny > GRID_SIZE) {
+            return null;
+          }
+          keys.push(makeUnitEdgeKey(cx, cy, nx, ny));
+        }
+        return keys;
+      }
+
+      /**
+       * Validates that EVERY consecutive edge in a polygon strictly consists of
+       * unit horizontal/vertical edges or 45-degree unit square diagonals (max(|dx|,|dy|) === 1
+       * when decomposed into unit steps, with zero non-45° slopes).
+       */
+      function hasOnlyValidUnitSteps(poly, isOpen = false) {
+        const count = isOpen ? poly.length - 1 : poly.length;
+        for (let i = 0; i < count; i++) {
+          const p1 = poly[i];
+          const p2 = poly[(i + 1) % poly.length];
+          const units = decomposeToUnitEdges(p1.x, p1.y, p2.x, p2.y);
+          if (!units || units.length === 0) return false;
+        }
+        return true;
+      }
+// ... existing code ... -->
+      // ==========================================
+      // 3. CURATED WORKSHEET BANK (100% UNIT EDGES & 1x1 SQUARE DIAGONALS)
+      // ==========================================
+      const CURATED_QUESTIONS = {
+        1: [
+          {
+            title: "Classic L-Shape Reflection",
+            instruction: "Reflect the L-shape precisely across the vertical mirror line.",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[{ x: 1, y: 2 }, { x: 4, y: 2 }, { x: 4, y: 6 }, { x: 3, y: 6 }, { x: 3, y: 3 }, { x: 1, y: 3 }]]
+          },
+          {
+            title: "Horizontal Boat Reflection",
+            instruction: "Reflect the boat shape across the horizontal mirror line.",
+            mirrors: [{ type: 'horizontal', y: 5 }],
+            shapes: [[{ x: 5, y: 5 }, { x: 6, y: 6 }, { x: 8, y: 6 }, { x: 7, y: 7 }, { x: 4, y: 7 }, { x: 4, y: 6 }, { x: 5, y: 6 }]]
+          },
+          {
+            title: "45° Chevron Arrow Reflection",
+            instruction: "Reflect the chevron arrow across the vertical mirror line using unit edges and 1×1 square diagonals.",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[{ x: 4, y: 2 }, { x: 3, y: 3 }, { x: 4, y: 4 }, { x: 4, y: 6 }, { x: 3, y: 7 }, { x: 4, y: 8 }, { x: 2, y: 6 }, { x: 2, y: 4 }]]
+          },
+          {
+            title: "Angled Wing Reflection",
+            instruction: "Reflect the angled wing shape across the horizontal mirror line.",
+            mirrors: [{ type: 'horizontal', y: 5 }],
+            shapes: [[{ x: 2, y: 5 }, { x: 3, y: 4 }, { x: 2, y: 3 }, { x: 3, y: 3 }, { x: 4, y: 4 }, { x: 6, y: 4 }, { x: 5, y: 3 }, { x: 5, y: 2 }, { x: 6, y: 2 }, { x: 7, y: 3 }, { x: 7, y: 4 }, { x: 8, y: 5 }]]
+          }
+        ],
+        2: [
+          {
+            title: "Diagonal Hook Reflection",
+            instruction: "Reflect the shape across the 45° diagonal mirror line. Every diagonal connects corners of a single grid square!",
+            mirrors: [{ type: 'diag_neg', c: 10 }],
+            shapes: [[{ x: 2, y: 3 }, { x: 3, y: 2 }, { x: 6, y: 2 }, { x: 6, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 5 }, { x: 2, y: 5 }]]
+          },
+          {
+            title: "Diagonal Fin Reflection",
+            instruction: "Reflect the polygon across the downward-sloping 45° diagonal mirror line.",
+            mirrors: [{ type: 'diag_pos', c: 0 }],
+            shapes: [[{ x: 2, y: 3 }, { x: 3, y: 4 }, { x: 3, y: 5 }, { x: 5, y: 7 }, { x: 4, y: 7 }, { x: 4, y: 8 }, { x: 2, y: 8 }]]
+          },
+          {
+            title: "Diagonal Banner Reflection",
+            instruction: "Reflect the banner shape across the 45° mirror line.",
+            mirrors: [{ type: 'diag_neg', c: 10 }],
+            shapes: [[{ x: 2, y: 6 }, { x: 4, y: 4 }, { x: 6, y: 4 }, { x: 4, y: 6 }]]
+          },
+          {
+            title: "Diagonal Octagon Wedge",
+            instruction: "Reflect the chamfered wedge across the 45° diagonal mirror line.",
+            mirrors: [{ type: 'diag_neg', c: 10 }],
+            shapes: [[{ x: 3, y: 2 }, { x: 4, y: 2 }, { x: 5, y: 3 }, { x: 5, y: 5 }, { x: 3, y: 7 }, { x: 3, y: 5 }, { x: 2, y: 4 }, { x: 2, y: 3 }]]
+          }
+        ],
+        3: [
+          {
+            title: "Overlapping House & Porch",
+            instruction: "Notice how this shape crosses the vertical mirror line! Reflect the left side to the right, and the overlapping right corner to the left.",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[{ x: 2, y: 3 }, { x: 4, y: 1 }, { x: 5, y: 2 }, { x: 5, y: 5 }, { x: 7, y: 7 }, { x: 2, y: 7 }]]
+          },
+          {
+            title: "Overlapping Zig-Zag Ribbon",
+            instruction: "This ribbon crosses the horizontal mirror line. Reflect every unit segment and 1×1 diagonal across the mirror line.",
+            mirrors: [{ type: 'horizontal', y: 5 }],
+            shapes: [[{ x: 5, y: 2 }, { x: 8, y: 5 }, { x: 5, y: 5 }, { x: 5, y: 4 }, { x: 3, y: 4 }, { x: 6, y: 7 }]],
+            isOpen: true
+          },
+          {
+            title: "Overlapping Diagonal Flag",
+            instruction: "The flagpole crosses the diagonal mirror line! Reflect the entire flag across the mirror line.",
+            mirrors: [{ type: 'diag_pos', c: 0 }],
+            shapes: [[{ x: 5, y: 2 }, { x: 8, y: 2 }, { x: 8, y: 4 }, { x: 5, y: 4 }, { x: 5, y: 7 }]],
+            isOpen: true
+          },
+          {
+            title: "Overlapping Chamfered Dart",
+            instruction: "This dart crosses the vertical mirror line. Reflect all edges across the mirror line.",
+            mirrors: [{ type: 'vertical', x: 5 }],
+            shapes: [[{ x: 2, y: 4 }, { x: 4, y: 2 }, { x: 7, y: 5 }, { x: 5, y: 7 }, { x: 4, y: 6 }, { x: 4, y: 4 }]]
+          }
+        ],
+        4: [
+          {
+            title: "Double Reflection: 45° Diamond",
+            instruction: "Reflect the diamond first in mirror line AA', then reflect BOTH shapes in mirror line BB' (3 reflected shapes in total).",
+            mirrors: [
+              { type: 'vertical', x: 5, labelA: "A", labelB: "A'" },
+              { type: 'horizontal', y: 5, labelA: "B", labelB: "B'" }
+            ],
+            shapes: [[{ x: 3, y: 1 }, { x: 5, y: 3 }, { x: 3, y: 5 }, { x: 1, y: 3 }]]
+          },
+          {
+            title: "Double Reflection: Crossed Diagonals",
+            instruction: "Reflect the pentagon in diagonal mirror AA', then reflect both shapes in diagonal mirror BB'.",
+            mirrors: [
+              { type: 'diag_pos', c: 0, labelA: "A", labelB: "A'" },
+              { type: 'diag_neg', c: 10, labelA: "B", labelB: "B'" }
+            ],
+            shapes: [[{ x: 2, y: 4 }, { x: 3, y: 3 }, { x: 5, y: 5 }, { x: 3, y: 7 }, { x: 2, y: 6 }]]
+          },
+          {
+            title: "Double Reflection: Right Triangle",
+            instruction: "Reflect the right-angled triangle in AA', then reflect both triangles in BB'.",
+            mirrors: [
+              { type: 'vertical', x: 5, labelA: "A", labelB: "A'" },
+              { type: 'horizontal', y: 5, labelA: "B", labelB: "B'" }
+            ],
+            shapes: [[{ x: 2, y: 1 }, { x: 4, y: 3 }, { x: 2, y: 5 }]]
+          }
+        ]
+      };
+
+      // ==========================================
+      // 4. PROCEDURAL QUESTION GENERATOR (SELF-AVOIDING UNIT LATTICE WALK)
+      // ==========================================
+
+      /**
+       * Generates a non-self-intersecting, grid-aligned polygon built strictly from
+       * 1-unit horizontal/vertical edges and 1x1 square 45° diagonals (max(|dx|,|dy|) === 1)
+       * whose reflection(s) also fit cleanly inside the grid!
+       */
+      function generateProceduralQuestion(level) {
+        const maxAttempts = 300;
+
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          let mirrors = [];
+          let title = "";
+          let instruction = "";
+
+          if (level === 1) {
+            const isVert = Math.random() < 0.5;
+            const pos = 5;
+            mirrors = [isVert ? { type: 'vertical', x: pos } : { type: 'horizontal', y: pos }];
+            title = isVert ? "Vertical Reflection Challenge" : "Horizontal Reflection Challenge";
+            instruction = `Reflect the shaded shape across the ${isVert ? 'vertical' : 'horizontal'} dashed mirror line.`;
+          } else if (level === 2) {
+            const isPos = Math.random() < 0.5;
+            mirrors = [isPos ? { type: 'diag_pos', c: 0 } : { type: 'diag_neg', c: 10 }];
+            title = "45° Diagonal Reflection Challenge";
+            instruction = "Reflect the shaded shape across the 45° diagonal mirror line.";
+          } else if (level === 3) {
+            const r = Math.random();
+            if (r < 0.35) {
+              mirrors = [{ type: 'vertical', x: 5 }];
+              title = "Overlapping Vertical Reflection";
+            } else if (r < 0.7) {
+              mirrors = [{ type: 'horizontal', y: 5 }];
+              title = "Overlapping Horizontal Reflection";
+            } else {
+              mirrors = [Math.random() < 0.5 ? { type: 'diag_pos', c: 0 } : { type: 'diag_neg', c: 10 }];
+              title = "Overlapping Diagonal Reflection";
+            }
+            instruction = "The shape crosses the mirror line! Reflect every unit edge and 1×1 diagonal across the mirror line.";
+          } else {
+            const isOrtho = Math.random() < 0.6;
+            if (isOrtho) {
+              mirrors = [
+                { type: 'vertical', x: 5, labelA: "A", labelB: "A'" },
+                { type: 'horizontal', y: 5, labelA: "B", labelB: "B'" }
+              ];
+            } else {
+              mirrors = [
+                { type: 'diag_pos', c: 0, labelA: "A", labelB: "A'" },
+                { type: 'diag_neg', c: 10, labelA: "B", labelB: "B'" }
+              ];
+            }
+            title = "Double Reflection Challenge (AA' & BB')";
+            instruction = "Reflect the shape in mirror AA', then reflect both shapes in mirror BB'.";
+          }
+
+          // Generate a self-avoiding closed lattice polygon using strictly unit steps (max(|dx|,|dy|) === 1)
+          const targetSteps = level === 4 ? (6 + Math.floor(Math.random() * 3)) : (6 + Math.floor(Math.random() * 5));
+          const poly = buildUnitStepLatticePolygon(targetSteps, level, mirrors[0]);
+          if (!poly) continue;
+
+          // Double-check every edge is strictly orthogonal or 45-deg unit diagonal
+          if (!hasOnlyValidUnitSteps(poly, false)) continue;
+
+          // Compute all reflected shapes and verify bounds & unit steps
+          const reflectedPolys = computeExpectedPolygons(poly, mirrors);
+          if (reflectedPolys.length === 0) continue;
+          if (!reflectedPolys.every(rp => isPolygonInBounds(rp, 0) && hasOnlyValidUnitSteps(rp, false))) continue;
+
+          // Ensure reflected edges don't completely overlap original edges (non-trivial reflection)
+          const origEdges = polygonToUnitEdges(poly, false);
+          const targetEdges = new Set();
+          reflectedPolys.forEach(rp => {
+            polygonToUnitEdges(rp, false).forEach(e => targetEdges.add(e));
+          });
+
+          let diffCount = 0;
+          targetEdges.forEach(e => { if (!origEdges.has(e)) diffCount++; });
+          if (diffCount < 4) continue;
+
+          return {
+            title,
+            instruction,
+            mirrors,
+            shapes: [poly],
+            isOpen: false
+          };
+        }
+
+        // Fallback to curated if random generation hits rare constraint cap
+        const list = CURATED_QUESTIONS[level];
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      /**
+       * Builds a closed, non-self-intersecting polygon via a self-avoiding lattice walk
+       * where EVERY single step satisfies max(|dx|, |dy|) === 1 (unit orthogonal or 1x1 square diagonal),
+       * and prevents crossing X-diagonals inside the same 1x1 cell.
+       */
+      function buildUnitStepLatticePolygon(maxSteps, level, primaryMirror) {
+        const unitDirs = [
+          { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+          { dx: 0, dy: 1 }, { dx: 0, dy: -1 },
+          { dx: 1, dy: 1 }, { dx: -1, dy: -1 },
+          { dx: 1, dy: -1 }, { dx: -1, dy: 1 }
+        ];
+
+        // Choose starting lattice point suitable for the level
+        let sx, sy;
+        if (level === 1 || level === 4) {
+          sx = 1 + Math.floor(Math.random() * 3); // 1..3
+          sy = 1 + Math.floor(Math.random() * (level === 4 ? 3 : 7));
+        } else if (level === 2) {
+          if (primaryMirror.type === 'diag_pos') {
+            sx = 1 + Math.floor(Math.random() * 3);
+            sy = sx + 1 + Math.floor(Math.random() * 4);
+          } else {
+            sx = 1 + Math.floor(Math.random() * 3);
+            sy = 1 + Math.floor(Math.random() * (8 - sx));
+          }
+        } else {
+          // Level 3: near the center so the walk crosses the mirror line
+          sx = 3 + Math.floor(Math.random() * 3);
+          sy = 3 + Math.floor(Math.random() * 3);
+        }
+
+        if (sx < 1 || sx > 8 || sy < 1 || sy > 8) return null;
+
+        const path = [{ x: sx, y: sy }];
+        const visited = new Set([`${sx},${sy}`]);
+        const usedDiagonals = new Set(); // Tracks 1x1 cell diagonals to prevent crossing X inside a single square
+
+        function hasCrossingCellDiagonal(x1, y1, x2, y2) {
+          if (Math.abs(x2 - x1) === 1 && Math.abs(y2 - y1) === 1) {
+            // The opposite diagonal of the same 1x1 cell
+            const oppKey = makeUnitEdgeKey(x1, y2, x2, y1);
+            return usedDiagonals.has(oppKey);
+          }
+          return false;
+        }
+
+        function recordStep(x1, y1, x2, y2) {
+          if (Math.abs(x2 - x1) === 1 && Math.abs(y2 - y1) === 1) {
+            usedDiagonals.add(makeUnitEdgeKey(x1, y1, x2, y2));
+          }
+        }
+
+        function unrecordStep(x1, y1, x2, y2) {
+          if (Math.abs(x2 - x1) === 1 && Math.abs(y2 - y1) === 1) {
+            usedDiagonals.delete(makeUnitEdgeKey(x1, y1, x2, y2));
+          }
+        }
+
+        // Backtracking DFS walk of unit steps
+        function dfs(stepsTaken) {
+          const curr = path[path.length - 1];
+
+          // Check if we can close the loop back to start in 1 unit step
+          if (stepsTaken >= 4) {
+            const dx0 = sx - curr.x;
+            const dy0 = sy - curr.y;
+            if (Math.max(Math.abs(dx0), Math.abs(dy0)) === 1 && !hasCrossingCellDiagonal(curr.x, curr.y, sx, sy)) {
+              const simplified = simplifyCollinearPolygon(path);
+              if (isValidSimplePolygon(simplified, level, primaryMirror)) {
+                return simplified;
+              }
+            }
+          }
+
+          if (stepsTaken >= maxSteps) return null;
+
+          // Prioritize staying compact so loops close naturally
+          const shuffled = [...unitDirs].sort(() => Math.random() - 0.5);
+          for (const d of shuffled) {
+            const nx = curr.x + d.dx;
+            const ny = curr.y + d.dy;
+            if (nx < 1 || nx > 9 || ny < 1 || ny > 9) continue;
+            const vKey = `${nx},${ny}`;
+            if (visited.has(vKey)) continue;
+            if (hasCrossingCellDiagonal(curr.x, curr.y, nx, ny)) continue;
+
+            // Keep within bounding radius of start so walk closes cleanly
+            if (Math.hypot(nx - sx, ny - sy) > 4.5) continue;
+
+            visited.add(vKey);
+            recordStep(curr.x, curr.y, nx, ny);
+            path.push({ x: nx, y: ny });
+
+            const res = dfs(stepsTaken + 1);
+            if (res) return res;
+
+            path.pop();
+            unrecordStep(curr.x, curr.y, nx, ny);
+            visited.delete(vKey);
+          }
+          return null;
+        }
+
+        return dfs(0);
+      }
+
+      /**
+       * Merges consecutive unit steps that go in the exact same direction into clean corner vertices
+       * (preserving exact unit-step decomposition).
+       */
+      function simplifyCollinearPolygon(pts) {
+        if (pts.length < 3) return pts;
+        const result = [];
+        const n = pts.length;
+        for (let i = 0; i < n; i++) {
+          const prev = pts[(i - 1 + n) % n];
+          const curr = pts[i];
+          const next = pts[(i + 1) % n];
+          const dx1 = curr.x - prev.x;
+          const dy1 = curr.y - prev.y;
+          const dx2 = next.x - curr.x;
+          const dy2 = next.y - curr.y;
+          // Keep vertex only if direction changes
+          if (dx1 !== dx2 || dy1 !== dy2) {
+            result.push(curr);
+          }
+        }
+        return result;
+      }
+
+      /**
+       * Validates that a simplified polygon has >= 3 non-collinear vertices,
+       * has non-zero area, and satisfies level-specific mirror crossing rules.
+       */
+      function isValidSimplePolygon(pts, level, mirror) {
+        if (!pts || pts.length < 3) return false;
+
+        // Calculate signed area to ensure non-degenerate polygon
+        let area2 = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          area2 += (a.x * b.y - b.x * a.y);
+        }
+        if (Math.abs(area2) < 2) return false;
+
+        // Check side of primary mirror line
+        const signs = pts.map(p => getMirrorSideSign(p, mirror));
+        const hasPos = signs.some(s => s > 0);
+        const hasNeg = signs.some(s => s < 0);
+
+        if (level === 1 || level === 2 || level === 4) {
+          // Shape must lie completely on one side (touching mirror line is allowed)
+          if (hasPos && hasNeg) return false;
+          if (!hasPos && !hasNeg) return false;
+        } else if (level === 3) {
+          // Level 3 must strictly cross/overlap the mirror line
+          if (!(hasPos && hasNeg)) return false;
+        }
+
+        return true;
+      }
+
+      /**
+       * Returns > 0, < 0, or 0 depending on which side of a mirror line point p lies on.
+       */
+      function getMirrorSideSign(p, mirror) {
+        if (mirror.type === 'vertical') return p.x - mirror.x;
+        if (mirror.type === 'horizontal') return p.y - mirror.y;
+        if (mirror.type === 'diag_pos') return p.y - (p.x + mirror.c);
+        if (mirror.type === 'diag_neg') return (p.x + p.y) - mirror.c;
+        return 0;
+      }
+
+      /**
+       * Reflects a single point across a given mirror definition.
+       */
+      function reflectPoint(p, mirror) {
+        if (mirror.type === 'vertical') {
+          return { x: 2 * mirror.x - p.x, y: p.y };
+        }
+        if (mirror.type === 'horizontal') {
+          return { x: p.x, y: 2 * mirror.y - p.y };
+        }
+        if (mirror.type === 'diag_pos') {
+          // y = x + c  =>  x' = y - c, y' = x + c
+          return { x: p.y - mirror.c, y: p.x + mirror.c };
+        }
+        if (mirror.type === 'diag_neg') {
+          // x + y = c  =>  x' = c - y, y' = c - x
+          return { x: mirror.c - p.y, y: mirror.c - p.x };
+        }
+        return { x: p.x, y: p.y };
+      }
+
+      /**
+       * Reflects an entire polygon across a given mirror.
+       */
+      function reflectPolygon(poly, mirror) {
+        return poly.map(p => reflectPoint(p, mirror));
+      }
+
+      /**
+       * Computes all expected reflected polygons for 1 or 2 mirror lines.
+       */
+      function computeExpectedPolygons(basePoly, mirrors) {
+        if (mirrors.length === 1) {
+          return [reflectPolygon(basePoly, mirrors[0])];
+        }
+        if (mirrors.length === 2) {
+          // Reflect in AA', then reflect both original and first image in BB'
+          const img1 = reflectPolygon(basePoly, mirrors[0]);
+          const img2 = reflectPolygon(basePoly, mirrors[1]);
+          const img3 = reflectPolygon(img1, mirrors[1]);
+          return [img1, img2, img3];
+        }
+        return [];
+      }
+
+      /**
+       * Checks whether all vertices of a polygon lie within [pad, GRID_SIZE - pad].
+       */
+      function isPolygonInBounds(poly, pad = 0) {
+        return poly.every(p => p.x >= pad && p.x <= GRID_SIZE - pad && p.y >= pad && p.y <= GRID_SIZE - pad);
+      }
+
+      /**
+       * Converts a polygon (or open polyline) into a Set of canonical 1-unit edge keys.
+       */
+      function polygonToUnitEdges(poly, isOpen = false) {
+        const set = new Set();
+        const count = isOpen ? poly.length - 1 : poly.length;
+        for (let i = 0; i < count; i++) {
+          const p1 = poly[i];
+          const p2 = poly[(i + 1) % poly.length];
+          const units = decomposeToUnitEdges(p1.x, p1.y, p2.x, p2.y);
+          if (units) {
+            units.forEach(u => set.add(u));
+          }
+        }
+        return set;
+      }
+
+      /**
+       * Finds closed cycles in the student's drawn unit edges so closed shapes automatically shade in.
+       */
+      function extractClosedCycles(edgeSet) {
+        const adj = new Map();
+        edgeSet.forEach(key => {
+          const { x1, y1, x2, y2 } = parseUnitEdgeKey(key);
+          const k1 = `${x1},${y1}`;
+          const k2 = `${x2},${y2}`;
+          if (!adj.has(k1)) adj.set(k1, []);
+          if (!adj.has(k2)) adj.set(k2, []);
+          adj.get(k1).push(k2);
+          adj.get(k2).push(k1);
+        });
+
+        const visitedNodes = new Set();
+        const cycles = [];
+
+        adj.forEach((_, startNode) => {
+          if (visitedNodes.has(startNode)) return;
+          // BFS/DFS to collect connected component
+          const comp = [];
+          const stack = [startNode];
+          visitedNodes.add(startNode);
+          while (stack.length > 0) {
+            const curr = stack.pop();
+            comp.push(curr);
+            (adj.get(curr) || []).forEach(nxt => {
+              if (!visitedNodes.has(nxt)) {
+                visitedNodes.add(nxt);
+                stack.push(nxt);
+              }
+            });
+          }
+
+          // If every node in this connected component has degree === 2, it's a clean simple closed loop
+          if (comp.length >= 3 && comp.every(n => (adj.get(n) || []).length === 2)) {
+            const ordered = [];
+            let prev = null;
+            let curr = comp[0];
+            for (let i = 0; i < comp.length; i++) {
+              const [cx, cy] = curr.split(',').map(Number);
+              ordered.push({ x: cx, y: cy });
+              const neighbors = adj.get(curr);
+              const nextNode = neighbors[0] === prev ? neighbors[1] : neighbors[0];
+              prev = curr;
+              curr = nextNode;
+            }
+            cycles.push(ordered);
+          }
+        });
+
+        return cycles;
+      }
+
+      // ==========================================
+      // 5. QUESTION LIFECYCLE & ANSWER CHECKING
+      // ==========================================
+
+      function loadQuestion(qData, sourceLabel) {
+        state.currentQuestion = qData;
+        state.sourceType = sourceLabel;
+        state.studentEdges.clear();
+        state.historyStack = [];
+        state.activeStartVertex = null;
+        state.checkedResult = null;
+        state.solutionRevealed = false;
+
+        // Compute expected polygons and canonical unit edge set
+        const allExpectedPolys = [];
+        const expectedSet = new Set();
+        const isOpen = Boolean(qData.isOpen);
+
+        qData.shapes.forEach(shape => {
+          const reflectedList = computeExpectedPolygons(shape, qData.mirrors);
+          reflectedList.forEach(rp => {
+            allExpectedPolys.push(rp);
+            polygonToUnitEdges(rp, isOpen).forEach(edgeKey => expectedSet.add(edgeKey));
+          });
+        });
+
+        state.expectedPolygons = allExpectedPolys;
+        state.expectedEdges = expectedSet;
+
+        // Update UI headers
+        document.getElementById('question-badge').textContent = `Question ${state.questionNumber}`;
+        document.getElementById('question-source-badge').textContent = sourceLabel;
+        document.getElementById('task-title').textContent = qData.title;
+        document.getElementById('task-instruction').textContent = qData.instruction;
+
+        const cfeMap = {
+          1: 'MTH 2-19a',
+          2: 'MTH 3-19a',
+          3: 'MTH 3-19a / 4-19a',
+          4: 'MTH 4-19a'
+        };
+        document.getElementById('cfe-outcome').textContent = cfeMap[state.level] || 'CfE BGE';
+
+        // Hide feedback banner
+        const fbCard = document.getElementById('feedback-card');
+        fbCard.classList.add('hidden');
+        document.getElementById('reveal-solution-btn').classList.add('hidden');
+
+        updateToolbarButtons();
+        renderCanvas();
+      }
+
+      function loadStarterQuestion(level) {
+        const list = CURATED_QUESTIONS[level];
+        const idx = state.starterIndex[level] % list.length;
+        state.starterIndex[level] = idx + 1;
+        loadQuestion(list[idx], 'Classic Starter');
+      }
+
+      function loadGeneratedQuestion(level) {
+        const q = generateProceduralQuestion(level);
+        loadQuestion(q, 'Generated Challenge');
+      }
+
+      function selectLevel(newLevel) {
+        state.level = newLevel;
+        document.querySelectorAll('.level-tab').forEach(btn => {
+          const lvl = Number(btn.dataset.level);
+          if (lvl === newLevel) {
+            btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-blue-700 text-white shadow-sm';
+            btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-white/20 text-[11px]';
+          } else {
+            btn.className = 'level-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
+            btn.querySelector('span').className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]';
+          }
+        });
+        updateProgressUI();
+        loadStarterQuestion(newLevel);
+      }
+
+      function checkStudentAnswer() {
+        const correctSet = new Set();
+        const missingSet = new Set();
+        const extraSet = new Set();
+
+        state.expectedEdges.forEach(edge => {
+          if (state.studentEdges.has(edge)) {
+            correctSet.add(edge);
+          } else {
+            missingSet.add(edge);
+          }
+        });
+
+        state.studentEdges.forEach(edge => {
+          if (!state.expectedEdges.has(edge)) {
+            extraSet.add(edge);
+          }
+        });
+
+        const isCorrect = missingSet.size === 0 && extraSet.size === 0;
+        state.checkedResult = { isCorrect, correctSet, missingSet, extraSet };
+
+        const fbCard = document.getElementById('feedback-card');
+        const fbIcon = document.getElementById('feedback-icon');
+        const fbHeading = document.getElementById('feedback-heading');
+        const fbMsg = document.getElementById('feedback-message');
+        const fbLegend = document.getElementById('feedback-legend');
+        const revealBtn = document.getElementById('reveal-solution-btn');
+
+        fbCard.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
+
+        if (isCorrect) {
+          state.score += state.level * 10;
+          state.streak += 1;
+          state.levelWins[state.level] = Math.min(3, state.levelWins[state.level] + 1);
+
+          fbCard.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+          fbIcon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold bg-emerald-600 text-white';
+          fbIcon.textContent = '✓';
+          fbHeading.textContent = 'Spot on! Accurate Reflection';
+
+          if (state.autoAdvance && state.levelWins[state.level] >= 3 && state.level < 4) {
+            fbMsg.textContent = `Brilliant work! You've mastered Level ${state.level}. Click Next Question to advance to Level ${state.level + 1}!`;
+          } else {
+            fbMsg.textContent = `Every vertex and edge is reflected at an equal perpendicular distance across the mirror line (+${state.level * 10} pts).`;
+          }
+          fbLegend.classList.add('hidden');
+          revealBtn.classList.add('hidden');
+        } else {
+          state.streak = 0;
+          fbCard.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+          fbIcon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold bg-amber-500 text-white';
+          fbIcon.textContent = '!';
+          fbHeading.textContent = 'Not Quite — Check Your Reflection';
+          fbMsg.textContent = `You have ${correctSet.size} matching segment${correctSet.size === 1 ? '' : 's'}, ${missingSet.size} missing, and ${extraSet.size} extra/misplaced. Use the colour highlights on the grid to adjust your lines.`;
+          fbLegend.classList.remove('hidden');
+          revealBtn.classList.remove('hidden');
+        }
+
+        document.getElementById('score-display').textContent = state.score;
+        document.getElementById('streak-display').textContent = state.streak;
+        updateProgressUI();
+        renderCanvas();
+      }
+
+      function updateProgressUI() {
+        const wins = state.levelWins[state.level] || 0;
+        document.getElementById('mastery-counter').textContent = `Level Progress: ${wins} / 3`;
+        document.getElementById('level-progress-bar').style.width = `${(wins / 3) * 100}%`;
+      }
+
+      function updateToolbarButtons() {
+        document.getElementById('undo-btn').disabled = state.historyStack.length === 0;
+      }
+
+      // ==========================================
+      // 6. CANVAS RENDERING ENGINE
+      // ==========================================
+
+      function getCanvasMetrics() {
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const size = Math.max(280, Math.floor(rect.width));
+        if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+          canvas.width = size * dpr;
+          canvas.height = size * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const pad = Math.round(size * 0.08);
+        const gridPx = size - pad * 2;
+        const cellPx = gridPx / GRID_SIZE;
+        return { size, pad, gridPx, cellPx };
+      }
+
+      function gridToCanvas(gx, gy, m) {
+        return {
+          x: m.pad + gx * m.cellPx,
+          y: m.pad + gy * m.cellPx
+        };
+      }
+
+      function canvasToGrid(cx, cy, m) {
+        return {
+          gx: (cx - m.pad) / m.cellPx,
+          gy: (cy - m.pad) / m.cellPx
+        };
+      }
+
+      function renderCanvas() {
+        if (!state.currentQuestion) return;
+        const m = getCanvasMetrics();
+        ctx.clearRect(0, 0, m.size, m.size);
+
+        // 1. Subtle 45-degree diagonal guide lattice inside each 1x1 square
+        ctx.save();
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < GRID_SIZE; x++) {
+          for (let y = 0; y < GRID_SIZE; y++) {
+            const p00 = gridToCanvas(x, y, m);
+            const p11 = gridToCanvas(x + 1, y + 1, m);
+            const p10 = gridToCanvas(x + 1, y, m);
+            const p01 = gridToCanvas(x, y + 1, m);
+            ctx.beginPath();
+            ctx.moveTo(p00.x, p00.y);
+            ctx.lineTo(p11.x, p11.y);
+            ctx.moveTo(p10.x, p10.y);
+            ctx.lineTo(p01.x, p01.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 2. Main Square Grid Lines
+        ctx.save();
+        for (let i = 0; i <= GRID_SIZE; i++) {
+          const pos = m.pad + i * m.cellPx;
+          ctx.strokeStyle = (i === 0 || i === GRID_SIZE) ? '#94a3b8' : '#cbd5e1';
+          ctx.lineWidth = (i === 0 || i === GRID_SIZE) ? 1.5 : 1;
+
+          // Vertical
+          ctx.beginPath();
+          ctx.moveTo(pos, m.pad);
+          ctx.lineTo(pos, m.pad + m.gridPx);
+          ctx.stroke();
+
+          // Horizontal
+          ctx.beginPath();
+          ctx.moveTo(m.pad, pos);
+          ctx.lineTo(m.pad + m.gridPx, pos);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 3. Solution Shading (if revealed)
+        if (state.solutionRevealed && !state.currentQuestion.isOpen) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+          state.expectedPolygons.forEach(poly => {
+            if (poly.length < 3) return;
+            ctx.beginPath();
+            poly.forEach((pt, idx) => {
+              const c = gridToCanvas(pt.x, pt.y, m);
+              if (idx === 0) ctx.moveTo(c.x, c.y);
+              else ctx.lineTo(c.x, c.y);
+            });
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        // 4. Student Closed-Loop Automatic Shading
+        const studentCycles = extractClosedCycles(state.studentEdges);
+        if (studentCycles.length > 0) {
+          ctx.save();
+          ctx.fillStyle = state.checkedResult
+            ? (state.checkedResult.isCorrect ? 'rgba(16, 185, 129, 0.28)' : 'rgba(59, 130, 246, 0.16)')
+            : 'rgba(16, 185, 129, 0.22)';
+          studentCycles.forEach(cycle => {
+            ctx.beginPath();
+            cycle.forEach((pt, idx) => {
+              const c = gridToCanvas(pt.x, pt.y, m);
+              if (idx === 0) ctx.moveTo(c.x, c.y);
+              else ctx.lineTo(c.x, c.y);
+            });
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        // 5. Given Original Shape(s)
+        const isOpen = Boolean(state.currentQuestion.isOpen);
+        state.currentQuestion.shapes.forEach(poly => {
+          ctx.save();
+          ctx.beginPath();
+          poly.forEach((pt, idx) => {
+            const c = gridToCanvas(pt.x, pt.y, m);
+            if (idx === 0) ctx.moveTo(c.x, c.y);
+            else ctx.lineTo(c.x, c.y);
+          });
+          if (!isOpen) {
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(99, 102, 241, 0.24)';
+            ctx.fill();
+          }
+          ctx.strokeStyle = '#1e1b4b';
+          ctx.lineWidth = 3;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Vertex dots on given shape
+          poly.forEach(pt => {
+            const c = gridToCanvas(pt.x, pt.y, m);
+            ctx.fillStyle = '#1e1b4b';
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        });
+
+        // 6. Hint Perpendicular Reflection Helper Lines
+        if (state.showHint) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          const primaryMirror = state.currentQuestion.mirrors[0];
+          state.currentQuestion.shapes.forEach(poly => {
+            poly.forEach(pt => {
+              const rpt = reflectPoint(pt, primaryMirror);
+              const c1 = gridToCanvas(pt.x, pt.y, m);
+              const c2 = gridToCanvas(rpt.x, rpt.y, m);
+              ctx.beginPath();
+              ctx.moveTo(c1.x, c1.y);
+              ctx.lineTo(c2.x, c2.y);
+              ctx.stroke();
+
+              // Target vertex dot
+              ctx.fillStyle = '#d97706';
+              ctx.beginPath();
+              ctx.arc(c2.x, c2.y, 4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          });
+          ctx.restore();
+        }
+
+        // 7. Student Drawn Edges (with Check Highlighting if checked)
+        state.studentEdges.forEach(key => {
+          const { x1, y1, x2, y2 } = parseUnitEdgeKey(key);
+          const c1 = gridToCanvas(x1, y1, m);
+          const c2 = gridToCanvas(x2, y2, m);
+
+          ctx.save();
+          let strokeColor = '#047857';
+          if (state.checkedResult) {
+            strokeColor = state.checkedResult.correctSet.has(key) ? '#059669' : '#e11d48';
+          }
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 3.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(c1.x, c1.y);
+          ctx.lineTo(c2.x, c2.y);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 8. Missing Edges Highlight (when checked or solution revealed)
+        if (state.checkedResult || state.solutionRevealed) {
+          const toShow = state.solutionRevealed
+            ? state.expectedEdges
+            : state.checkedResult.missingSet;
+
+          toShow.forEach(key => {
+            if (state.studentEdges.has(key) && !state.solutionRevealed) return;
+            const { x1, y1, x2, y2 } = parseUnitEdgeKey(key);
+            const c1 = gridToCanvas(x1, y1, m);
+            const c2 = gridToCanvas(x2, y2, m);
+
+            ctx.save();
+            ctx.strokeStyle = state.solutionRevealed ? '#059669' : '#f59e0b';
+            ctx.lineWidth = state.solutionRevealed ? 3.5 : 3;
+            if (!state.solutionRevealed) ctx.setLineDash([5, 5]);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(c1.x, c1.y);
+            ctx.lineTo(c2.x, c2.y);
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        // 9. Mirror Line(s)
+        state.currentQuestion.mirrors.forEach(mirror => {
+          drawMirrorLine(mirror, m);
+        });
+
+        // 10. Hover Preview & Active Start Vertex Indicator
+        if (state.hoveredEdge && !state.activeStartVertex) {
+          const { x1, y1, x2, y2 } = parseUnitEdgeKey(state.hoveredEdge);
+          const c1 = gridToCanvas(x1, y1, m);
+          const c2 = gridToCanvas(x2, y2, m);
+          const isSelected = state.studentEdges.has(state.hoveredEdge);
+
+          ctx.save();
+          ctx.strokeStyle = isSelected ? 'rgba(225, 29, 72, 0.55)' : 'rgba(16, 185, 129, 0.55)';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(c1.x, c1.y);
+          ctx.lineTo(c2.x, c2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (state.activeStartVertex) {
+          const cStart = gridToCanvas(state.activeStartVertex.x, state.activeStartVertex.y, m);
+          ctx.save();
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath();
+          ctx.arc(cStart.x, cStart.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (state.hoveredVertex) {
+            const units = decomposeToUnitEdges(
+              state.activeStartVertex.x, state.activeStartVertex.y,
+              state.hoveredVertex.x, state.hoveredVertex.y
+            );
+            if (units && units.length > 0) {
+              const cEnd = gridToCanvas(state.hoveredVertex.x, state.hoveredVertex.y, m);
+              ctx.strokeStyle = 'rgba(37, 99, 235, 0.65)';
+              ctx.lineWidth = 3.5;
+              ctx.setLineDash([5, 4]);
+              ctx.beginPath();
+              ctx.moveTo(cStart.x, cStart.y);
+              ctx.lineTo(cEnd.x, cEnd.y);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        } else if (state.hoveredVertex) {
+          const cHov = gridToCanvas(state.hoveredVertex.x, state.hoveredVertex.y, m);
+          ctx.save();
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.45)';
+          ctx.beginPath();
+          ctx.arc(cHov.x, cHov.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawMirrorLine(mirror, m) {
+        let p1, p2, labelPos1, labelPos2;
+        const ext = 0.35;
+
+        if (mirror.type === 'vertical') {
+          p1 = gridToCanvas(mirror.x, -ext, m);
+          p2 = gridToCanvas(mirror.x, GRID_SIZE + ext, m);
+          labelPos1 = gridToCanvas(mirror.x + 0.25, -0.15, m);
+          labelPos2 = gridToCanvas(mirror.x + 0.25, GRID_SIZE + 0.35, m);
+        } else if (mirror.type === 'horizontal') {
+          p1 = gridToCanvas(-ext, mirror.y, m);
+          p2 = gridToCanvas(GRID_SIZE + ext, mirror.y, m);
+          labelPos1 = gridToCanvas(-0.25, mirror.y - 0.25, m);
+          labelPos2 = gridToCanvas(GRID_SIZE + 0.15, mirror.y - 0.25, m);
+        } else if (mirror.type === 'diag_pos') {
+          // y = x + c
+          const xStart = Math.max(0, -mirror.c) - ext * 0.7;
+          const xEnd = Math.min(GRID_SIZE, GRID_SIZE - mirror.c) + ext * 0.7;
+          p1 = gridToCanvas(xStart, xStart + mirror.c, m);
+          p2 = gridToCanvas(xEnd, xEnd + mirror.c, m);
+          labelPos1 = gridToCanvas(xStart + 0.3, xStart + mirror.c - 0.15, m);
+          labelPos2 = gridToCanvas(xEnd - 0.45, xEnd + mirror.c - 0.15, m);
+        } else if (mirror.type === 'diag_neg') {
+          // x + y = c
+          const xStart = Math.max(0, mirror.c - GRID_SIZE) - ext * 0.7;
+          const xEnd = Math.min(GRID_SIZE, mirror.c) + ext * 0.7;
+          p1 = gridToCanvas(xStart, mirror.c - xStart, m);
+          p2 = gridToCanvas(xEnd, mirror.c - xEnd, m);
+          labelPos1 = gridToCanvas(xStart + 0.15, mirror.c - xStart - 0.3, m);
+          labelPos2 = gridToCanvas(xEnd - 0.35, mirror.c - xEnd - 0.3, m);
+        }
+
+        ctx.save();
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (mirror.labelA && mirror.labelB) {
+          ctx.fillStyle = '#be123c';
+          ctx.font = '700 13px Inter, sans-serif';
+          ctx.fillText(mirror.labelA, labelPos1.x, labelPos1.y);
+          ctx.fillText(mirror.labelB, labelPos2.x, labelPos2.y);
+        }
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 7. POINTER / TOUCH INTERACTION HANDLERS
+      // ==========================================
+
+      function getPointerGridInfo(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        const cx = clientX - rect.left;
+        const cy = clientY - rect.top;
+        const m = getCanvasMetrics();
+        const { gx, gy } = canvasToGrid(cx, cy, m);
+
+        // 1. Check proximity to an integer grid vertex
+        const rx = Math.round(gx);
+        const ry = Math.round(gy);
+        let nearestVertex = null;
+        if (rx >= 0 && rx <= GRID_SIZE && ry >= 0 && ry <= GRID_SIZE) {
+          const distV = Math.hypot(gx - rx, gy - ry);
+          if (distV <= 0.24) {
+            nearestVertex = { x: rx, y: ry };
+          }
+        }
+
+        // 2. Find nearest 1-unit grid segment (horizontal, vertical, or 1x1 square diagonal)
+        let bestEdge = null;
+        let bestDist = 0.28; // max distance in grid units
+
+        const minX = Math.max(0, Math.floor(gx) - 1);
+        const maxX = Math.min(GRID_SIZE - 1, Math.floor(gx) + 1);
+        const minY = Math.max(0, Math.floor(gy) - 1);
+        const maxY = Math.min(GRID_SIZE - 1, Math.floor(gy) + 1);
+
+        const candidates = [];
+        for (let x = minX; x <= maxX; x++) {
+          for (let y = minY; y <= maxY; y++) {
+            // Horizontal top & bottom
+            candidates.push([x, y, x + 1, y]);
+            candidates.push([x, y + 1, x + 1, y + 1]);
+            // Vertical left & right
+            candidates.push([x, y, x, y + 1]);
+            candidates.push([x + 1, y, x + 1, y + 1]);
+            // Both 45-deg diagonals of the 1x1 square
+            candidates.push([x, y, x + 1, y + 1]);
+            candidates.push([x, y + 1, x + 1, y]);
+          }
+        }
+
+        candidates.forEach(([x1, y1, x2, y2]) => {
+          const d = pointToSegmentDist(gx, gy, x1, y1, x2, y2);
+          if (d < bestDist) {
+            bestDist = d;
+            bestEdge = makeUnitEdgeKey(x1, y1, x2, y2);
+          }
+        });
+
+        return { gx, gy, nearestVertex, nearestEdge: bestEdge };
+      }
+
+      function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len2 = dx * dx + dy * dy;
+        if (len2 === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        const projX = x1 + t * dx;
+        const projY = y1 + t * dy;
+        return Math.hypot(px - projX, py - projY);
+      }
+
+      function commitEdgeToggle(edgeKeys, forceAdd = null) {
+        if (!edgeKeys || edgeKeys.length === 0) return;
+        state.historyStack.push(new Set(state.studentEdges));
+        state.checkedResult = null;
+        document.getElementById('feedback-card').classList.add('hidden');
+
+        edgeKeys.forEach(key => {
+          if (forceAdd === true) {
+            state.studentEdges.add(key);
+          } else if (forceAdd === false) {
+            state.studentEdges.delete(key);
+          } else {
+            if (state.studentEdges.has(key)) {
+              state.studentEdges.delete(key);
+            } else {
+              state.studentEdges.add(key);
+            }
+          }
+        });
+        updateToolbarButtons();
+        renderCanvas();
+      }
+
+      // Pointer Events
+      canvas.addEventListener('pointermove', (e) => {
+        const info = getPointerGridInfo(e);
+        state.hoveredVertex = info.nearestVertex;
+        state.hoveredEdge = info.nearestEdge;
+
+        // If dragging between grid vertices, connect step-by-step
+        if (state.isDragging && state.dragLastVertex && info.nearestVertex) {
+          const v = info.nearestVertex;
+          if (v.x !== state.dragLastVertex.x || v.y !== state.dragLastVertex.y) {
+            const units = decomposeToUnitEdges(state.dragLastVertex.x, state.dragLastVertex.y, v.x, v.y);
+            if (units && units.length > 0) {
+              commitEdgeToggle(units, true);
+              state.dragLastVertex = v;
+              state.activeStartVertex = null;
+            }
+          }
+        }
+
+        renderCanvas();
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const info = getPointerGridInfo(e);
+
+        // If user already selected a starting vertex and clicks a second valid vertex, connect them!
+        if (state.activeStartVertex && info.nearestVertex) {
+          const start = state.activeStartVertex;
+          const end = info.nearestVertex;
+          if (start.x === end.x && start.y === end.y) {
+            state.activeStartVertex = null;
+            renderCanvas();
+            return;
+          }
+          const units = decomposeToUnitEdges(start.x, start.y, end.x, end.y);
+          if (units && units.length > 0) {
+            commitEdgeToggle(units, null);
+            state.activeStartVertex = null;
+            return;
+          }
+        }
+
+        // Start vertex drag if directly on a grid intersection
+        if (info.nearestVertex) {
+          state.isDragging = true;
+          state.dragLastVertex = info.nearestVertex;
+          state.activeStartVertex = info.nearestVertex;
+          renderCanvas();
+          return;
+        }
+
+        // Otherwise toggle the hovered unit grid segment directly
+        if (info.nearestEdge) {
+          state.activeStartVertex = null;
+          commitEdgeToggle([info.nearestEdge], null);
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isDragging = false;
+        state.dragLastVertex = null;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.hoveredEdge = null;
+        state.hoveredVertex = null;
+        renderCanvas();
+      });
+
+      // ==========================================
+      // 8. BUTTON & UI EVENT LISTENERS
+      // ==========================================
+
+      document.querySelectorAll('.level-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectLevel(Number(btn.dataset.level));
+        });
+      });
+
+      document.getElementById('progressive-toggle').addEventListener('change', (e) => {
+        state.autoAdvance = e.target.checked;
+      });
+
+      document.getElementById('undo-btn').addEventListener('click', () => {
+        if (state.historyStack.length === 0) return;
+        state.studentEdges = state.historyStack.pop();
+        state.checkedResult = null;
+        document.getElementById('feedback-card').classList.add('hidden');
+        updateToolbarButtons();
+        renderCanvas();
+      });
+
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        if (state.studentEdges.size === 0) return;
+        state.historyStack.push(new Set(state.studentEdges));
+        state.studentEdges.clear();
+        state.activeStartVertex = null;
+        state.checkedResult = null;
+        document.getElementById('feedback-card').classList.add('hidden');
+        updateToolbarButtons();
+        renderCanvas();
+      });
+
+      document.getElementById('hint-btn').addEventListener('click', () => {
+        state.showHint = !state.showHint;
+        document.getElementById('hint-btn-text').textContent = state.showHint ? 'Hide Hint' : 'Show Hint';
+        renderCanvas();
+      });
+
+      document.getElementById('check-btn').addEventListener('click', () => {
+        checkStudentAnswer();
+      });
+
+      document.getElementById('reveal-solution-btn').addEventListener('click', () => {
+        state.solutionRevealed = true;
+        renderCanvas();
+      });
+
+      document.getElementById('next-question-btn').addEventListener('click', () => {
+        state.questionNumber += 1;
+        if (state.autoAdvance && state.levelWins[state.level] >= 3 && state.level < 4) {
+          selectLevel(state.level + 1);
+        } else {
+          loadGeneratedQuestion(state.level);
+        }
+      });
+
+      document.getElementById('generate-btn').addEventListener('click', () => {
+        state.questionNumber += 1;
+        loadGeneratedQuestion(state.level);
+      });
+
+      document.getElementById('starter-cycle-btn').addEventListener('click', () => {
+        state.questionNumber += 1;
+        loadStarterQuestion(state.level);
+      });
+
+      window.addEventListener('resize', () => {
+        renderCanvas();
+      });
+
+      // ==========================================
+      // 9. INITIALISE APP ON LOAD
+      // ==========================================
+      window.addEventListener('load', () => {
+        selectLevel(1);
+      });
+    })();
+  </script>
+</body>
+</html>
