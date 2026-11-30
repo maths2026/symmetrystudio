@@ -80,6 +80,14 @@
           <span class="text-sm">🔥</span>
           <span id="streak-display" class="text-sm sm:text-base font-extrabold text-amber-800">0</span>
         </div>
+
+        <button id="open-cert-modal-btn" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="Save progress card for Google Classroom">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden md:inline">Finish &amp; Save Card</span>
+          <span class="md:hidden">Save Card</span>
+        </button>
       </div>
     </div>
 
@@ -278,11 +286,86 @@
             </svg>
             <span>Load Next Worksheet Classic</span>
           </button>
+
+          <button id="sidebar-cert-btn" class="w-full px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 active:scale-[0.99] text-emerald-800 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Save Progress Card for Google Classroom</span>
+          </button>
         </div>
       </div>
 
     </div>
   </main>
+
+  <!-- Page Footer -->
+  <footer class="w-full border-t border-slate-200 bg-white/80 py-3 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs font-medium text-slate-500">
+      acamapps | 2026 PHS
+    </div>
+  </footer>
+
+  <!-- Pupil Progress Card / Certificate Modal -->
+  <div id="cert-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 animate-pop">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Save Progress Card</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Download a PNG summary card to upload to your Google Classroom assignment.</p>
+        </div>
+        <button id="close-cert-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 mb-4">
+        <div>
+          <label for="pupil-name-input" class="block text-xs font-semibold text-slate-700 mb-1">Pupil Full Name <span class="text-rose-600">*</span></label>
+          <input type="text" id="pupil-name-input" placeholder="e.g. Callum MacLeod" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+        </div>
+        <div>
+          <label for="pupil-class-input" class="block text-xs font-semibold text-slate-700 mb-1">Maths Class (Optional)</label>
+          <input type="text" id="pupil-class-input" placeholder="e.g. 2M1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+        </div>
+        <p id="cert-error-msg" class="hidden text-xs font-semibold text-rose-600">Please enter your name before downloading your progress card.</p>
+      </div>
+
+      <!-- Live Summary Preview Box -->
+      <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 mb-5 text-xs space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500 font-medium">Total Score:</span>
+          <span id="modal-stat-score" class="font-bold text-emerald-700">0 pts</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500 font-medium">Questions Solved:</span>
+          <span id="modal-stat-solved" class="font-bold text-slate-800">0</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500 font-medium">Best Streak:</span>
+          <span id="modal-stat-streak" class="font-bold text-amber-700">0</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500 font-medium">Levels Practised:</span>
+          <span id="modal-stat-levels" class="font-bold text-blue-700">None yet</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancel-cert-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition">
+          Keep Practising
+        </button>
+        <button id="download-cert-btn" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download PNG Card</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     /**
@@ -316,9 +399,9 @@
 
     (() => {
       // ==========================================
-      // 1. CONFIGURATION & STATE
+      // 1. STATE & CONSTANTS
       // ==========================================
-      const GRID_SIZE = 10; // 10x10 cells (vertices 0..10)
+      const GRID_SIZE = 10;
       const canvas = document.getElementById('grid-canvas');
       const ctx = canvas.getContext('2d');
       const wrapper = document.getElementById('canvas-wrapper');
@@ -326,40 +409,33 @@
       const state = {
         level: 1,
         questionNumber: 1,
-        sourceType: 'Classic Starter',
-        starterIndex: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
         score: 0,
         streak: 0,
-        levelWins: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+        bestStreak: 0,
+        solvedCount: 0,
+        solvedQuestionIds: new Set(),
         autoAdvance: true,
-
-        // Current Question Data
+        levelWins: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+        starterIndex: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
         currentQuestion: null,
-        expectedEdges: new Set(),     // Canonical unit edge keys for the correct reflection(s)
-        expectedPolygons: [],         // Array of vertex arrays for solution shading
-
-        // Student Interaction State
-        studentEdges: new Set(),      // Canonical unit edge keys toggled by student
-        historyStack: [],             // Stack of edge sets for Undo
-        hoveredEdge: null,            // Unit edge key currently hovered
-        hoveredVertex: null,          // {x, y} vertex currently hovered
-        activeStartVertex: null,      // {x, y} if user clicked a starting vertex
+        sourceType: 'Classic Starter',
+        expectedPolygons: [],
+        expectedEdges: new Set(),
+        studentEdges: new Set(),
+        historyStack: [],
+        activeStartVertex: null,
+        hoveredVertex: null,
+        hoveredEdge: null,
         isDragging: false,
         dragLastVertex: null,
-
-        // Feedback & Hint State
+        checkedResult: null,
         showHint: false,
-        checkedResult: null,          // null | { isCorrect, correctSet, missingSet, extraSet }
         solutionRevealed: false
       };
 
       // ==========================================
-      // 2. GEOMETRY & EDGE UTILITIES
+      // 2. UNIT EDGE CANONICAL HELPERS
       // ==========================================
-
-      /**
-       * Creates a canonical string key for a 1-unit grid segment between adjacent vertices p1 and p2.
-       */
       function makeUnitEdgeKey(x1, y1, x2, y2) {
         if (x1 < x2 || (x1 === x2 && y1 < y2)) {
           return `${x1},${y1}|${x2},${y2}`;
@@ -367,9 +443,6 @@
         return `${x2},${y2}|${x1},${y1}`;
       }
 
-      /**
-       * Parses a canonical unit edge key back into endpoints.
-       */
       function parseUnitEdgeKey(key) {
         const [a, b] = key.split('|');
         const [x1, y1] = a.split(',').map(Number);
@@ -377,92 +450,70 @@
         return { x1, y1, x2, y2 };
       }
 
-      /**
-       * Decomposes any straight orthogonal or 45-degree diagonal segment between (x1, y1) and (x2, y2)
-       * into an array of 1-unit elementary edge keys (each satisfying max(|dx|, |dy|) === 1).
-       * Returns null if not orthogonal or 45-degree diagonal.
-       */
       function decomposeToUnitEdges(x1, y1, x2, y2) {
         const dx = x2 - x1;
         const dy = y2 - y1;
         if (dx === 0 && dy === 0) return [];
-        const adx = Math.abs(dx);
-        const ady = Math.abs(dy);
-
-        // Must be horizontal (dy===0), vertical (dx===0), or 45-degree diagonal (adx === ady)
-        if (dx !== 0 && dy !== 0 && adx !== ady) {
-          return null;
-        }
-
-        const steps = Math.max(adx, ady);
+        if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return null;
+        const steps = Math.max(Math.abs(dx), Math.abs(dy));
         const sx = Math.sign(dx);
         const sy = Math.sign(dy);
-        const keys = [];
-
+        const edges = [];
         for (let i = 0; i < steps; i++) {
-          const cx = x1 + i * sx;
-          const cy = y1 + i * sy;
-          const nx = cx + sx;
-          const ny = cy + sy;
-          if (cx < 0 || cx > GRID_SIZE || cy < 0 || cy > GRID_SIZE ||
-              nx < 0 || nx > GRID_SIZE || ny < 0 || ny > GRID_SIZE) {
-            return null;
-          }
-          keys.push(makeUnitEdgeKey(cx, cy, nx, ny));
+          edges.push(makeUnitEdgeKey(x1 + i * sx, y1 + i * sy, x1 + (i + 1) * sx, y1 + (i + 1) * sy));
         }
-        return keys;
+        return edges;
       }
 
-      /**
-       * Validates that EVERY consecutive edge in a polygon strictly consists of
-       * unit horizontal/vertical edges or 45-degree unit square diagonals (max(|dx|,|dy|) === 1
-       * when decomposed into unit steps, with zero non-45° slopes).
-       */
       function hasOnlyValidUnitSteps(poly, isOpen = false) {
         const count = isOpen ? poly.length - 1 : poly.length;
         for (let i = 0; i < count; i++) {
-          const p1 = poly[i];
-          const p2 = poly[(i + 1) % poly.length];
-          const units = decomposeToUnitEdges(p1.x, p1.y, p2.x, p2.y);
-          if (!units || units.length === 0) return false;
+          const a = poly[i];
+          const b = poly[(i + 1) % poly.length];
+          const dx = Math.abs(b.x - a.x);
+          const dy = Math.abs(b.y - a.y);
+          if (dx === 0 && dy === 0) return false;
+          if (dx !== 0 && dy !== 0 && dx !== dy) return false;
         }
         return true;
       }
-// ... existing code ... -->
+
       // ==========================================
-      // 3. CURATED WORKSHEET BANK (100% UNIT EDGES & 1x1 SQUARE DIAGONALS)
+      // 3. CURATED WORKSHEET BANK (ALIGNED TO CfE BGE BENCHMARKS)
       // ==========================================
       const CURATED_QUESTIONS = {
+        // CfE Second Level (MTH 2-19a): Vertical & horizontal mirror lines, shapes on one side
         1: [
           {
-            title: "Classic L-Shape Reflection",
-            instruction: "Reflect the L-shape precisely across the vertical mirror line.",
+            title: "Vertical L-Shape Reflection",
+            instruction: "Reflect the L-shape precisely across the vertical mirror line (CfE Level 2: count squares horizontally from the mirror line).",
             mirrors: [{ type: 'vertical', x: 5 }],
             shapes: [[{ x: 1, y: 2 }, { x: 4, y: 2 }, { x: 4, y: 6 }, { x: 3, y: 6 }, { x: 3, y: 3 }, { x: 1, y: 3 }]]
           },
           {
             title: "Horizontal Boat Reflection",
-            instruction: "Reflect the boat shape across the horizontal mirror line.",
+            instruction: "Reflect the boat shape across the horizontal mirror line (CfE Level 2: count squares vertically from the mirror line).",
             mirrors: [{ type: 'horizontal', y: 5 }],
             shapes: [[{ x: 5, y: 5 }, { x: 6, y: 6 }, { x: 8, y: 6 }, { x: 7, y: 7 }, { x: 4, y: 7 }, { x: 4, y: 6 }, { x: 5, y: 6 }]]
           },
           {
-            title: "45° Chevron Arrow Reflection",
+            title: "Vertical Chevron Arrow",
             instruction: "Reflect the chevron arrow across the vertical mirror line using unit edges and 1×1 square diagonals.",
             mirrors: [{ type: 'vertical', x: 5 }],
             shapes: [[{ x: 4, y: 2 }, { x: 3, y: 3 }, { x: 4, y: 4 }, { x: 4, y: 6 }, { x: 3, y: 7 }, { x: 4, y: 8 }, { x: 2, y: 6 }, { x: 2, y: 4 }]]
           },
           {
-            title: "Angled Wing Reflection",
-            instruction: "Reflect the angled wing shape across the horizontal mirror line.",
+            title: "Horizontal Crown Reflection",
+            instruction: "Reflect the symmetrical crown shape across the horizontal mirror line.",
             mirrors: [{ type: 'horizontal', y: 5 }],
-            shapes: [[{ x: 2, y: 5 }, { x: 3, y: 4 }, { x: 2, y: 3 }, { x: 3, y: 3 }, { x: 4, y: 4 }, { x: 6, y: 4 }, { x: 5, y: 3 }, { x: 5, y: 2 }, { x: 6, y: 2 }, { x: 7, y: 3 }, { x: 7, y: 4 }, { x: 8, y: 5 }]]
+            shapes: [[{ x: 2, y: 4 }, { x: 2, y: 2 }, { x: 4, y: 3 }, { x: 5, y: 2 }, { x: 6, y: 3 }, { x: 8, y: 2 }, { x: 8, y: 4 }]]
           }
         ],
+        // CfE Third Level (MTH 3-19a): 45° diagonal mirror lines, shapes on one side
         2: [
           {
             title: "Diagonal Hook Reflection",
-            instruction: "Reflect the shape across the 45° diagonal mirror line. Every diagonal connects corners of a single grid square!",
+            instruction: "Reflect the shape across the 45° diagonal mirror line (CfE Level 3: count diagonal squares perpendicularly to the mirror line).",
             mirrors: [{ type: 'diag_neg', c: 10 }],
             shapes: [[{ x: 2, y: 3 }, { x: 3, y: 2 }, { x: 6, y: 2 }, { x: 6, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 5 }, { x: 2, y: 5 }]]
           },
@@ -474,37 +525,36 @@
           },
           {
             title: "Diagonal Banner Reflection",
-            instruction: "Reflect the banner shape across the 45° mirror line.",
+            instruction: "Reflect the parallelogram banner across the 45° mirror line.",
             mirrors: [{ type: 'diag_neg', c: 10 }],
             shapes: [[{ x: 2, y: 6 }, { x: 4, y: 4 }, { x: 6, y: 4 }, { x: 4, y: 6 }]]
           },
           {
-            title: "Diagonal Octagon Wedge",
+            title: "Diagonal Chamfered Wedge",
             instruction: "Reflect the chamfered wedge across the 45° diagonal mirror line.",
             mirrors: [{ type: 'diag_neg', c: 10 }],
             shapes: [[{ x: 3, y: 2 }, { x: 4, y: 2 }, { x: 5, y: 3 }, { x: 5, y: 5 }, { x: 3, y: 7 }, { x: 3, y: 5 }, { x: 2, y: 4 }, { x: 2, y: 3 }]]
           }
         ],
+        // CfE Third/Fourth Level (MTH 3-19a / 4-19a): Closed polygons overlapping the mirror line
         3: [
           {
             title: "Overlapping House & Porch",
-            instruction: "Notice how this shape crosses the vertical mirror line! Reflect the left side to the right, and the overlapping right corner to the left.",
+            instruction: "Notice how this closed shape crosses the vertical mirror line! Reflect the left side to the right, and the overlapping right corner to the left.",
             mirrors: [{ type: 'vertical', x: 5 }],
             shapes: [[{ x: 2, y: 3 }, { x: 4, y: 1 }, { x: 5, y: 2 }, { x: 5, y: 5 }, { x: 7, y: 7 }, { x: 2, y: 7 }]]
           },
           {
-            title: "Overlapping Zig-Zag Ribbon",
-            instruction: "This ribbon crosses the horizontal mirror line. Reflect every unit segment and 1×1 diagonal across the mirror line.",
+            title: "Overlapping Horizontal Arrowhead",
+            instruction: "This closed polygon crosses the horizontal mirror line. Reflect every unit segment and 1×1 diagonal across the mirror line.",
             mirrors: [{ type: 'horizontal', y: 5 }],
-            shapes: [[{ x: 5, y: 2 }, { x: 8, y: 5 }, { x: 5, y: 5 }, { x: 5, y: 4 }, { x: 3, y: 4 }, { x: 6, y: 7 }]],
-            isOpen: true
+            shapes: [[{ x: 3, y: 3 }, { x: 5, y: 3 }, { x: 7, y: 5 }, { x: 5, y: 7 }, { x: 4, y: 7 }, { x: 4, y: 4 }, { x: 3, y: 4 }]]
           },
           {
-            title: "Overlapping Diagonal Flag",
-            instruction: "The flagpole crosses the diagonal mirror line! Reflect the entire flag across the mirror line.",
+            title: "Overlapping Diagonal Pennant",
+            instruction: "This closed pennant crosses the 45° diagonal mirror line! Reflect the entire shape across the mirror line.",
             mirrors: [{ type: 'diag_pos', c: 0 }],
-            shapes: [[{ x: 5, y: 2 }, { x: 8, y: 2 }, { x: 8, y: 4 }, { x: 5, y: 4 }, { x: 5, y: 7 }]],
-            isOpen: true
+            shapes: [[{ x: 4, y: 2 }, { x: 7, y: 2 }, { x: 7, y: 4 }, { x: 5, y: 4 }, { x: 5, y: 7 }, { x: 4, y: 6 }]]
           },
           {
             title: "Overlapping Chamfered Dart",
@@ -513,6 +563,7 @@
             shapes: [[{ x: 2, y: 4 }, { x: 4, y: 2 }, { x: 7, y: 5 }, { x: 5, y: 7 }, { x: 4, y: 6 }, { x: 4, y: 4 }]]
           }
         ],
+        // CfE Fourth Level (MTH 4-19a): Double reflections across two perpendicular mirror lines
         4: [
           {
             title: "Double Reflection: 45° Diamond",
@@ -721,12 +772,20 @@
        * and prevents crossing X-diagonals inside the same 1x1 cell.
        */
       function buildUnitStepLatticePolygon(maxSteps, level, primaryMirror) {
-        const unitDirs = [
-          { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
-          { dx: 0, dy: 1 }, { dx: 0, dy: -1 },
-          { dx: 1, dy: 1 }, { dx: -1, dy: -1 },
-          { dx: 1, dy: -1 }, { dx: -1, dy: 1 }
-        ];
+        // Level 1 uses purely orthogonal steps in ~40% of generated shapes for classic CfE L2 practice,
+        // and includes 45° unit diagonals in the rest; Levels 2–4 use all 8 unit lattice directions.
+        const orthoOnly = (level === 1 && Math.random() < 0.4);
+        const unitDirs = orthoOnly
+          ? [
+              { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+              { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
+            ]
+          : [
+              { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+              { dx: 0, dy: 1 }, { dx: 0, dy: -1 },
+              { dx: 1, dy: 1 }, { dx: -1, dy: -1 },
+              { dx: 1, dy: -1 }, { dx: -1, dy: 1 }
+            ];
 
         // Choose starting lattice point suitable for the level
         let sx, sy;
@@ -782,7 +841,10 @@
           if (stepsTaken >= 4) {
             const dx0 = sx - curr.x;
             const dy0 = sy - curr.y;
-            if (Math.max(Math.abs(dx0), Math.abs(dy0)) === 1 && !hasCrossingCellDiagonal(curr.x, curr.y, sx, sy)) {
+            const validClosingStep = orthoOnly
+              ? (Math.abs(dx0) + Math.abs(dy0) === 1)
+              : (Math.max(Math.abs(dx0), Math.abs(dy0)) === 1);
+            if (validClosingStep && !hasCrossingCellDiagonal(curr.x, curr.y, sx, sy)) {
               const simplified = simplifyCollinearPolygon(path);
               if (isValidSimplePolygon(simplified, level, primaryMirror)) {
                 return simplified;
@@ -1137,9 +1199,14 @@
         fbCard.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
 
         if (isCorrect) {
-          state.score += state.level * 10;
-          state.streak += 1;
-          state.levelWins[state.level] = Math.min(3, state.levelWins[state.level] + 1);
+          if (!state.solvedQuestionIds.has(state.questionNumber)) {
+            state.solvedQuestionIds.add(state.questionNumber);
+            state.solvedCount += 1;
+            state.score += state.level * 10;
+            state.streak += 1;
+            state.bestStreak = Math.max(state.bestStreak, state.streak);
+            state.levelWins[state.level] = Math.min(3, state.levelWins[state.level] + 1);
+          }
 
           fbCard.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
           fbIcon.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold bg-emerald-600 text-white';
@@ -1742,6 +1809,170 @@
       document.getElementById('starter-cycle-btn').addEventListener('click', () => {
         state.questionNumber += 1;
         loadStarterQuestion(state.level);
+      });
+
+      // ==========================================
+      // 8B. PROGRESS CARD / PNG CERTIFICATE GENERATOR
+      // ==========================================
+      function getPractisedLevelsSummary() {
+        const labels = [];
+        const names = { 1: 'L1', 2: 'L2', 3: 'L3', 4: 'L4', 5: '🎄Xmas' };
+        for (let lvl = 1; lvl <= 5; lvl++) {
+          if (state.levelWins[lvl] > 0) {
+            labels.push(`${names[lvl]} (${state.levelWins[lvl]}/3)`);
+          }
+        }
+        return labels.length > 0 ? labels.join(', ') : 'In Progress';
+      }
+
+      function openCertModal() {
+        document.getElementById('modal-stat-score').textContent = `${state.score} pts`;
+        document.getElementById('modal-stat-solved').textContent = `${state.solvedCount}`;
+        document.getElementById('modal-stat-streak').textContent = `${state.bestStreak}`;
+        document.getElementById('modal-stat-levels').textContent = getPractisedLevelsSummary();
+        document.getElementById('cert-error-msg').classList.add('hidden');
+        document.getElementById('cert-modal').classList.remove('hidden');
+        document.getElementById('pupil-name-input').focus();
+      }
+
+      function closeCertModal() {
+        document.getElementById('cert-modal').classList.add('hidden');
+      }
+
+      function generateAndDownloadProgressCard(pupilName, pupilClass) {
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = 900;
+        offCanvas.height = 540;
+        const c = offCanvas.getContext('2d');
+
+        // Background
+        c.fillStyle = '#f8fafc';
+        c.fillRect(0, 0, 900, 540);
+
+        // Outer border card
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.roundRect(24, 24, 852, 492, 24);
+        c.fill();
+        c.stroke();
+
+        // Top Scottish Blue Banner
+        c.fillStyle = '#1d4ed8';
+        c.beginPath();
+        c.roundRect(24, 24, 852, 108, [24, 24, 0, 0]);
+        c.fill();
+
+        // Banner Title & Subtitle
+        c.fillStyle = '#ffffff';
+        c.font = '800 30px Inter, sans-serif';
+        c.fillText('BGE Symmetry Studio — Progress Record', 58, 72);
+        c.fillStyle = '#dbeafe';
+        c.font = '600 16px Inter, sans-serif';
+        c.fillText('Scottish Curriculum for Excellence (CfE Levels 2–4) • Reflective Symmetry', 58, 102);
+
+        // Pupil Name & Class Section
+        c.fillStyle = '#64748b';
+        c.font = '700 13px Inter, sans-serif';
+        c.fillText('PUPIL NAME', 58, 172);
+        c.fillStyle = '#0f172a';
+        c.font = '800 32px Inter, sans-serif';
+        c.fillText(pupilName, 58, 208);
+
+        if (pupilClass) {
+          c.fillStyle = '#64748b';
+          c.font = '700 13px Inter, sans-serif';
+          c.fillText('CLASS', 640, 172);
+          c.fillStyle = '#1e293b';
+          c.font = '800 28px Inter, sans-serif';
+          c.fillText(pupilClass, 640, 208);
+        }
+
+        // Divider line
+        c.strokeStyle = '#e2e8f0';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(58, 232);
+        c.lineTo(842, 232);
+        c.stroke();
+
+        // Stat Boxes
+        const stats = [
+          { label: 'TOTAL SCORE', value: `${state.score} pts`, bg: '#ecfdf5', border: '#a7f3d0', text: '#047857' },
+          { label: 'QUESTIONS SOLVED', value: `${state.solvedCount}`, bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8' },
+          { label: 'BEST STREAK', value: `${state.bestStreak}`, bg: '#fffbeb', border: '#fde68a', text: '#b45309' }
+        ];
+
+        stats.forEach((st, idx) => {
+          const bx = 58 + idx * 268;
+          const by = 256;
+          c.fillStyle = st.bg;
+          c.strokeStyle = st.border;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.roundRect(bx, by, 248, 110, 16);
+          c.fill();
+          c.stroke();
+
+          c.fillStyle = '#475569';
+          c.font = '700 12px Inter, sans-serif';
+          c.fillText(st.label, bx + 20, by + 34);
+
+          c.fillStyle = st.text;
+          c.font = '800 34px Inter, sans-serif';
+          c.fillText(st.value, bx + 20, by + 82);
+        });
+
+        // Level Progress Breakdown Row
+        c.fillStyle = '#f1f5f9';
+        c.beginPath();
+        c.roundRect(58, 386, 784, 54, 12);
+        c.fill();
+        c.fillStyle = '#334155';
+        c.font = '700 15px Inter, sans-serif';
+        c.fillText(`Levels Completed:  ${getPractisedLevelsSummary()}`, 78, 419);
+
+        // Timestamp & Verification Code Footer
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        const verifyHash = Math.abs(
+          (pupilName + state.score + state.solvedCount + dateStr)
+            .split('')
+            .reduce((acc, ch) => ((acc << 5) - acc) + ch.charCodeAt(0), 0)
+        ).toString(36).toUpperCase().slice(0, 6);
+
+        c.fillStyle = '#64748b';
+        c.font = '500 13px Inter, sans-serif';
+        c.fillText(`Completed on ${dateStr} at ${timeStr}  •  Verification Code: BGE-${verifyHash}`, 58, 482);
+
+        // Trigger PNG Download
+        const safeSlug = pupilName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const link = document.createElement('a');
+        link.download = `symmetry-progress-${safeSlug || 'pupil'}.png`;
+        link.href = offCanvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      document.getElementById('open-cert-modal-btn').addEventListener('click', openCertModal);
+      document.getElementById('sidebar-cert-btn').addEventListener('click', openCertModal);
+      document.getElementById('close-cert-modal-btn').addEventListener('click', closeCertModal);
+      document.getElementById('cancel-cert-btn').addEventListener('click', closeCertModal);
+
+      document.getElementById('download-cert-btn').addEventListener('click', () => {
+        const nameVal = document.getElementById('pupil-name-input').value.trim();
+        const classVal = document.getElementById('pupil-class-input').value.trim();
+        if (!nameVal) {
+          document.getElementById('cert-error-msg').classList.remove('hidden');
+          document.getElementById('pupil-name-input').focus();
+          return;
+        }
+        document.getElementById('cert-error-msg').classList.add('hidden');
+        generateAndDownloadProgressCard(nameVal, classVal);
+        closeCertModal();
       });
 
       window.addEventListener('resize', () => {
