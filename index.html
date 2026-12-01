@@ -123,6 +123,10 @@
           <span class="px-1 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px]">🎄</span>
           <span>5. Christmas</span>
         </button>
+        <button data-level="6" class="level-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-purple-700 border border-purple-200 hover:bg-purple-50">
+          <span class="px-1 py-0.2 rounded bg-purple-100 text-purple-700 text-[10px]">🎨</span>
+          <span>6. Playground</span>
+        </button>
       </div>
     </div>
   </header>
@@ -270,7 +274,7 @@
       </div>
 
       <!-- Question Generator & Practice Controls -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div id="standard-controls-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Question Controls</h3>
           <span id="mastery-counter" class="text-xs font-semibold text-slate-500">Level Progress: 0 / 3</span>
@@ -305,6 +309,62 @@
         </div>
       </div>
 
+      <!-- Playground Controls Card (Shown only in Level 6) -->
+      <div id="playground-controls-card" class="hidden bg-white rounded-2xl border border-purple-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-purple-900 uppercase tracking-wider">🎨 Symmetry Playground</h3>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">Sandbox</span>
+        </div>
+
+        <!-- Step 1: Mirror Line Selector -->
+        <div>
+          <label for="pg-mirror-select" class="block text-xs font-bold text-slate-700 mb-1.5">1. Choose Mirror Line(s)</label>
+          <select id="pg-mirror-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium bg-slate-50 focus:outline-none focus:ring-2 focus:ring-purple-600">
+            <option value="vertical">Vertical Mirror (Middle x = 5)</option>
+            <option value="horizontal">Horizontal Mirror (Middle y = 5)</option>
+            <option value="diag-pos">Diagonal Mirror (45° \ Top-Left to Bottom-Right)</option>
+            <option value="diag-neg">Diagonal Mirror (45° / Bottom-Left to Top-Right)</option>
+            <option value="double">Double Mirror (AA' Vertical &amp; BB' Horizontal)</option>
+            <option value="double-diag">Double Diagonal Mirror (AA' &amp; BB' Crossed)</option>
+          </select>
+        </div>
+
+        <!-- Step 2: Playground Mode Switch -->
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1.5">2. Choose Mode</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="pg-mode-build-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-purple-700 text-white shadow-xs transition">
+              ✏️ Draw My Shape
+            </button>
+            <button id="pg-mode-solve-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">
+              🧩 Reflect &amp; Test
+            </button>
+          </div>
+          <p id="pg-mode-hint" class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+            Draw edges on the grid to build your shape, then turn on <strong>Live Auto-Reflect</strong> or switch to <strong>Reflect &amp; Test</strong> to challenge yourself or a partner!
+          </p>
+        </div>
+
+        <!-- Live Auto-Reflect Toggle -->
+        <label class="flex items-center justify-between cursor-pointer bg-purple-50/70 hover:bg-purple-50 transition px-3.5 py-2.5 rounded-xl border border-purple-200">
+          <div>
+            <span class="block text-xs font-bold text-purple-950">Live Auto-Reflect Preview</span>
+            <span class="block text-[11px] text-purple-700">Automatically mirror your creation in real time</span>
+          </div>
+          <input type="checkbox" id="pg-auto-reflect-toggle" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" checked />
+        </label>
+
+        <!-- Playground Quick Actions -->
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="pg-clear-all-btn" type="button" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-semibold text-xs transition">
+            Clear Entire Grid
+          </button>
+          <button id="pg-download-art-btn" type="button" class="flex-1 px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold text-xs transition">
+            📷 Save Creation PNG
+          </button>
+        </div>
+      </div>
+
     </div>
   </main>
 
@@ -312,7 +372,7 @@
   <footer class="w-full border-t border-slate-200 bg-white/80 py-3 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs font-medium text-slate-500">
       <button id="open-verify-modal-btn" type="button" class="hover:text-slate-700 transition cursor-pointer" title="Teacher Verification Checker">
-        acamapps | 2026 PHS | v1.1
+        acamapps | 2026 PHS | v2.0
       </button>
     </div>
   </footer>
@@ -549,7 +609,13 @@
         isDragging: false,
         showHint: false,
         checkedStatus: null,
-        showSolutionOverlay: false
+        showSolutionOverlay: false,
+        playground: {
+          mirrorPreset: 'vertical',
+          mode: 'build', // 'build' (editing baseSegments) or 'solve' (drawing reflection in userSegments)
+          baseSegments: new Set(),
+          autoReflect: true
+        }
       };
 
       const LEVEL_META = {
@@ -577,6 +643,11 @@
           title: '🎄 Christmas Specials: Festive Symmetry',
           outcome: 'CfE BGE Seasonal Challenge',
           instruction: 'Complete each festive Christmas reflection across the mirror line(s). Every edge follows grid lines or 1×1 square diagonals!'
+        },
+        6: {
+          title: '🎨 Symmetry Playground: Create & Explore',
+          outcome: 'CfE Creative Exploration',
+          instruction: 'Build your own shape on the grid and pick any mirror line! Watch live symmetry in action or switch to "Reflect & Test" mode to challenge a classmate.'
         }
       };
 
@@ -653,30 +724,54 @@
         return true;
       }
 
+      function reflectSegmentKey(key, mirror) {
+        const { x1, y1, x2, y2 } = parseSegKey(key);
+        const [rx1, ry1] = reflectPoint(x1, y1, mirror);
+        const [rx2, ry2] = reflectPoint(x2, y2, mirror);
+        if (rx1 < 0 || rx1 > GRID_SIZE || ry1 < 0 || ry1 > GRID_SIZE) return null;
+        if (rx2 < 0 || rx2 > GRID_SIZE || ry2 < 0 || ry2 > GRID_SIZE) return null;
+        return makeSegKey(rx1, ry1, rx2, ry2);
+      }
+
       function computeExpectedSolution(question) {
         const expectedSegments = new Set();
         const overlapSegments = new Set();
         const reflectedPolygons = [];
-        const baseSegs = polygonToUnitSegments(question.polygon);
+
+        // Support segment-based shapes (used in Playground) as well as polygon-based questions
+        const baseSegs = question.customSegments
+          ? new Set(question.customSegments)
+          : polygonToUnitSegments(question.polygon || []);
 
         if (question.mirrors.length === 1) {
           const m = question.mirrors[0];
-          const refPoly = reflectPolygon(question.polygon, m);
-          reflectedPolygons.push(refPoly);
-          for (const k of polygonToUnitSegments(refPoly)) {
-            expectedSegments.add(k);
-            if (baseSegs.has(k)) overlapSegments.add(k);
+          if (question.polygon && question.polygon.length >= 3) {
+            reflectedPolygons.push(reflectPolygon(question.polygon, m));
+          }
+          for (const k of baseSegs) {
+            const rk = reflectSegmentKey(k, m);
+            if (rk) {
+              expectedSegments.add(rk);
+              if (baseSegs.has(rk)) overlapSegments.add(rk);
+            }
           }
         } else if (question.mirrors.length === 2) {
           const [m1, m2] = question.mirrors;
-          const p1 = reflectPolygon(question.polygon, m1);
-          const p2 = reflectPolygon(question.polygon, m2);
-          const p12 = reflectPolygon(p1, m2);
-          reflectedPolygons.push(p1, p2, p12);
-          for (const poly of reflectedPolygons) {
-            for (const k of polygonToUnitSegments(poly)) {
-              expectedSegments.add(k);
-              if (baseSegs.has(k)) overlapSegments.add(k);
+          if (question.polygon && question.polygon.length >= 3) {
+            const p1 = reflectPolygon(question.polygon, m1);
+            const p2 = reflectPolygon(question.polygon, m2);
+            const p12 = reflectPolygon(p1, m2);
+            reflectedPolygons.push(p1, p2, p12);
+          }
+          for (const k of baseSegs) {
+            const rk1 = reflectSegmentKey(k, m1);
+            const rk2 = reflectSegmentKey(k, m2);
+            const rk12 = rk1 ? reflectSegmentKey(rk1, m2) : null;
+            for (const rk of [rk1, rk2, rk12]) {
+              if (rk) {
+                expectedSegments.add(rk);
+                if (baseSegs.has(rk)) overlapSegments.add(rk);
+              }
             }
           }
         }
@@ -1161,22 +1256,50 @@
           drawPolygonFill(loop, 'rgba(16, 185, 129, 0.22)', m);
         }
 
-        // Shade Given Polygon
-        const givenFill = state.level === 5 ? 'rgba(225, 29, 72, 0.18)' : 'rgba(99, 102, 241, 0.22)';
-        const givenStroke = state.level === 5 ? '#9f1239' : '#312e81';
-        drawPolygonFill(state.currentQuestion.polygon, givenFill, m);
+        // Shade Given Polygon(s)
+        const givenFill = state.level === 6
+          ? 'rgba(126, 34, 206, 0.20)'
+          : (state.level === 5 ? 'rgba(225, 29, 72, 0.18)' : 'rgba(99, 102, 241, 0.22)');
+        const givenStroke = state.level === 6
+          ? '#6b21a8'
+          : (state.level === 5 ? '#9f1239' : '#312e81');
+
+        const baseSegs = state.currentQuestion.customSegments
+          ? state.currentQuestion.customSegments
+          : polygonToUnitSegments(state.currentQuestion.polygon || []);
+
+        if (state.currentQuestion.customSegments) {
+          const customLoops = findClosedLoops(baseSegs);
+          for (const loop of customLoops) {
+            drawPolygonFill(loop, givenFill, m);
+          }
+        } else {
+          drawPolygonFill(state.currentQuestion.polygon, givenFill, m);
+        }
 
         // Draw Given Polygon Edges
-        const baseSegs = polygonToUnitSegments(state.currentQuestion.polygon);
         for (const key of baseSegs) {
           const { x1, y1, x2, y2 } = parseSegKey(key);
           drawSegmentLine(x1, y1, x2, y2, givenStroke, 3, [], m);
         }
 
+        // Playground Live Auto-Reflect Preview
+        if (state.level === 6 && state.playground.mode === 'build' && state.playground.autoReflect && baseSegs.size > 0) {
+          const { expectedSegments: autoSegs } = computeExpectedSolution(state.currentQuestion);
+          const autoLoops = findClosedLoops(autoSegs);
+          for (const loop of autoLoops) {
+            drawPolygonFill(loop, 'rgba(16, 185, 129, 0.18)', m);
+          }
+          for (const key of autoSegs) {
+            const { x1, y1, x2, y2 } = parseSegKey(key);
+            drawSegmentLine(x1, y1, x2, y2, '#059669', 2.8, [], m);
+          }
+        }
+
         // Optional Hint: Perpendicular Projection Lines
         if (state.showHint) {
           const { reflectedPolygons } = computeExpectedSolution(state.currentQuestion);
-          const origVerts = state.currentQuestion.polygon;
+          const origVerts = state.currentQuestion.polygon || [];
           for (const refPoly of reflectedPolygons) {
             for (let i = 0; i < origVerts.length; i++) {
               const [ox, oy] = origVerts[i];
@@ -1313,6 +1436,21 @@
 
       function toggleSegmentKeys(keys) {
         if (!keys || keys.length === 0) return;
+
+        // In Playground "Draw My Shape" mode, edit the base shape segments
+        if (state.level === 6 && state.playground.mode === 'build') {
+          state.historyStack.push(new Set(state.playground.baseSegments));
+          const allPresent = keys.every(k => state.playground.baseSegments.has(k));
+          for (const k of keys) {
+            if (allPresent) state.playground.baseSegments.delete(k);
+            else state.playground.baseSegments.add(k);
+          }
+          syncPlaygroundQuestion();
+          updateUndoButton();
+          renderCanvas();
+          return;
+        }
+
         state.historyStack.push(new Set(state.userSegments));
         const allPresent = keys.every(k => state.userSegments.has(k));
         for (const k of keys) {
@@ -1459,6 +1597,13 @@
       }
 
       function checkAnswer() {
+        if (state.level === 6 && state.playground.baseSegments.size === 0) {
+          showFeedbackCard('warning', 'Draw a Shape First', 'Switch to "Draw My Shape" and click grid edges to create a shape before checking!', false, false);
+          return;
+        }
+        if (state.level === 6 && state.playground.mode === 'build') {
+          setPlaygroundMode('solve');
+        }
         const { expectedSegments, overlapSegments } = computeExpectedSolution(state.currentQuestion);
         let correctCount = 0;
         let extraCount = 0;
@@ -1555,13 +1700,77 @@
             btn.className = 'level-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-blue-700 text-white shadow-sm';
           } else if (btnLvl === 5) {
             btn.className = 'level-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-rose-700 border border-rose-200 hover:bg-rose-50';
+          } else if (btnLvl === 6) {
+            btn.className = 'level-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-purple-700 border border-purple-200 hover:bg-purple-50';
           } else {
             btn.className = 'level-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
           }
         });
 
-        updateLevelProgressUI();
-        loadNextStarterForLevel(level);
+        const isPlayground = level === 6;
+        document.getElementById('standard-controls-card').classList.toggle('hidden', isPlayground);
+        document.getElementById('playground-controls-card').classList.toggle('hidden', !isPlayground);
+
+        if (isPlayground) {
+          syncPlaygroundQuestion();
+        } else {
+          updateLevelProgressUI();
+          loadNextStarterForLevel(level);
+        }
+      }
+
+      function getPlaygroundMirrors(preset) {
+        if (preset === 'vertical') return [{ type: 'vertical', x: 5 }];
+        if (preset === 'horizontal') return [{ type: 'horizontal', y: 5 }];
+        if (preset === 'diag-pos') return [{ type: 'diag-pos', c: 0 }];
+        if (preset === 'diag-neg') return [{ type: 'diag-neg', c: 10 }];
+        if (preset === 'double') {
+          return [
+            { type: 'vertical', x: 5, labelA: 'A', labelB: "A'" },
+            { type: 'horizontal', y: 5, labelA: 'B', labelB: "B'" }
+          ];
+        }
+        return [
+          { type: 'diag-neg', c: 10, labelA: 'A', labelB: "A'" },
+          { type: 'diag-pos', c: 0, labelA: 'B', labelB: "B'" }
+        ];
+      }
+
+      function syncPlaygroundQuestion() {
+        const mirrors = getPlaygroundMirrors(state.playground.mirrorPreset);
+        state.currentQuestion = {
+          id: `playground-${state.playground.mirrorPreset}-${state.playground.baseSegments.size}`,
+          title: 'Custom Playground Creation',
+          mirrors,
+          polygon: [],
+          customSegments: state.playground.baseSegments,
+          isProcedural: false
+        };
+        document.getElementById('question-badge').textContent = 'Playground';
+        document.getElementById('question-source-badge').textContent = state.playground.mode === 'build'
+          ? 'Step 1: Drawing Shape'
+          : 'Step 2: Drawing Reflection';
+        renderCanvas();
+      }
+
+      function setPlaygroundMode(mode) {
+        state.playground.mode = mode;
+        state.historyStack = [];
+        state.checkedStatus = null;
+        state.showSolutionOverlay = false;
+        hideFeedbackCard();
+
+        const buildBtn = document.getElementById('pg-mode-build-btn');
+        const solveBtn = document.getElementById('pg-mode-solve-btn');
+        if (mode === 'build') {
+          buildBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-purple-700 text-white shadow-xs transition';
+          solveBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition';
+        } else {
+          solveBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs transition';
+          buildBtn.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition';
+        }
+        updateUndoButton();
+        syncPlaygroundQuestion();
       }
 
       function getPractisedLevelsSummary() {
@@ -1842,6 +2051,12 @@
 
       document.getElementById('undo-btn').addEventListener('click', () => {
         if (state.historyStack.length === 0) return;
+        if (state.level === 6 && state.playground.mode === 'build') {
+          state.playground.baseSegments = state.historyStack.pop();
+          syncPlaygroundQuestion();
+          updateUndoButton();
+          return;
+        }
         state.userSegments = state.historyStack.pop();
         state.checkedStatus = null;
         state.showSolutionOverlay = false;
@@ -1851,6 +2066,14 @@
       });
 
       document.getElementById('clear-btn').addEventListener('click', () => {
+        if (state.level === 6 && state.playground.mode === 'build') {
+          if (state.playground.baseSegments.size === 0) return;
+          state.historyStack.push(new Set(state.playground.baseSegments));
+          state.playground.baseSegments.clear();
+          syncPlaygroundQuestion();
+          updateUndoButton();
+          return;
+        }
         if (state.userSegments.size === 0) return;
         state.historyStack.push(new Set(state.userSegments));
         state.userSegments.clear();
@@ -1859,6 +2082,42 @@
         hideFeedbackCard();
         updateUndoButton();
         renderCanvas();
+      });
+
+      // Playground UI Listeners
+      document.getElementById('pg-mirror-select').addEventListener('change', (e) => {
+        state.playground.mirrorPreset = e.target.value;
+        state.checkedStatus = null;
+        state.showSolutionOverlay = false;
+        hideFeedbackCard();
+        syncPlaygroundQuestion();
+      });
+
+      document.getElementById('pg-mode-build-btn').addEventListener('click', () => setPlaygroundMode('build'));
+      document.getElementById('pg-mode-solve-btn').addEventListener('click', () => setPlaygroundMode('solve'));
+
+      document.getElementById('pg-auto-reflect-toggle').addEventListener('change', (e) => {
+        state.playground.autoReflect = e.target.checked;
+        renderCanvas();
+      });
+
+      document.getElementById('pg-clear-all-btn').addEventListener('click', () => {
+        state.playground.baseSegments.clear();
+        state.userSegments.clear();
+        state.historyStack = [];
+        state.checkedStatus = null;
+        state.showSolutionOverlay = false;
+        hideFeedbackCard();
+        updateUndoButton();
+        syncPlaygroundQuestion();
+      });
+
+      document.getElementById('pg-download-art-btn').addEventListener('click', () => {
+        const link = document.createElement('a');
+        const safeName = (state.pupilName || 'pupil').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        link.download = `Symmetry_Playground_${safeName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
       });
 
       document.getElementById('hint-btn').addEventListener('click', () => {
