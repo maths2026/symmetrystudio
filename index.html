@@ -312,7 +312,7 @@
   <footer class="w-full border-t border-slate-200 bg-white/80 py-3 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs font-medium text-slate-500">
       <button id="open-verify-modal-btn" type="button" class="hover:text-slate-700 transition cursor-pointer" title="Teacher Verification Checker">
-        acamapps | 2026 PHS
+        acamapps | 2026 PHS | v1.1
       </button>
     </div>
   </footer>
@@ -655,6 +655,7 @@
 
       function computeExpectedSolution(question) {
         const expectedSegments = new Set();
+        const overlapSegments = new Set();
         const reflectedPolygons = [];
         const baseSegs = polygonToUnitSegments(question.polygon);
 
@@ -663,7 +664,8 @@
           const refPoly = reflectPolygon(question.polygon, m);
           reflectedPolygons.push(refPoly);
           for (const k of polygonToUnitSegments(refPoly)) {
-            if (!baseSegs.has(k)) expectedSegments.add(k);
+            expectedSegments.add(k);
+            if (baseSegs.has(k)) overlapSegments.add(k);
           }
         } else if (question.mirrors.length === 2) {
           const [m1, m2] = question.mirrors;
@@ -673,11 +675,12 @@
           reflectedPolygons.push(p1, p2, p12);
           for (const poly of reflectedPolygons) {
             for (const k of polygonToUnitSegments(poly)) {
-              if (!baseSegs.has(k)) expectedSegments.add(k);
+              expectedSegments.add(k);
+              if (baseSegs.has(k)) overlapSegments.add(k);
             }
           }
         }
-        return { expectedSegments, reflectedPolygons };
+        return { expectedSegments, overlapSegments, reflectedPolygons };
       }
 
       function findClosedLoops(segmentSet) {
@@ -1026,18 +1029,32 @@
       // ==========================================
       // 5. CANVAS RENDERING ENGINE
       // ==========================================
+      let renderScheduled = false;
+
+      function scheduleRender() {
+        if (renderScheduled) return;
+        renderScheduled = true;
+        requestAnimationFrame(() => {
+          renderScheduled = false;
+          renderCanvas();
+        });
+      }
+
       function getCanvasMetrics() {
         const rect = wrapper.getBoundingClientRect();
-        const size = Math.max(260, Math.floor(rect.width));
+        const size = Math.max(260, Math.round(rect.width));
         const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
-          canvas.width = size * dpr;
-          canvas.height = size * dpr;
+        const targetW = Math.round(size * dpr);
+        const targetH = Math.round(size * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
         }
+        const scaleX = targetW / size;
         const pad = Math.round(size * 0.085);
         const gridPx = size - pad * 2;
         const cellPx = gridPx / GRID_SIZE;
-        return { size, dpr, pad, gridPx, cellPx };
+        return { size, dpr: scaleX, pad, gridPx, cellPx };
       }
 
       function gridToCanvas(gx, gy, m) {
@@ -1322,19 +1339,21 @@
         if (state.isDragging && state.dragStartVertex) {
           const snap = findNearestVertex(gx, gy, 0.35);
           state.dragCurrentPos = snap || [gx, gy];
-          renderCanvas();
+          scheduleRender();
           return;
         }
         const seg = findNearestUnitSegment(gx, gy);
         if (seg !== state.hoverSegment) {
           state.hoverSegment = seg;
-          renderCanvas();
+          scheduleRender();
         }
       });
 
       canvas.addEventListener('pointerleave', () => {
-        state.hoverSegment = null;
-        renderCanvas();
+        if (state.hoverSegment !== null) {
+          state.hoverSegment = null;
+          scheduleRender();
+        }
       });
 
       canvas.addEventListener('pointerdown', (e) => {
@@ -1440,7 +1459,7 @@
       }
 
       function checkAnswer() {
-        const { expectedSegments } = computeExpectedSolution(state.currentQuestion);
+        const { expectedSegments, overlapSegments } = computeExpectedSolution(state.currentQuestion);
         let correctCount = 0;
         let extraCount = 0;
 
@@ -1448,7 +1467,14 @@
           if (expectedSegments.has(k)) correctCount++;
           else extraCount++;
         }
-        const missingCount = expectedSegments.size - correctCount;
+
+        // Count missing segments, treating edges that already overlap the original shape as optional
+        let missingCount = 0;
+        for (const k of expectedSegments) {
+          if (!state.userSegments.has(k) && !overlapSegments.has(k)) {
+            missingCount++;
+          }
+        }
 
         if (missingCount === 0 && extraCount === 0) {
           state.checkedStatus = 'correct';
